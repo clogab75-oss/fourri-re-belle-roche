@@ -9,10 +9,10 @@
    ===================================================================== */
 window.BELLE_ROCHE_CONFIG = {
   // Adresse du projet Supabase (Connect > Project URL)
-  SUPABASE_URL: 'https://zxfbmlilqlaaekhhinwd.supabase.co/',
+  SUPABASE_URL: 'https://uiswgbdyxeqaalfqdeot.supabase.co',
 
   // Clé « publishable » (Project Settings > API Keys) : utilisable côté navigateur
-  SUPABASE_KEY: 'sb_publishable_X0zlWPrzF-FSJvlpHHIWFA_Q0loupl-',
+  SUPABASE_KEY: 'sb_publishable_YS6kOck1XEC_9n0l9J4JTA_3bOCLpdO',
 
   // Nom affiché sur le site (titres, pied de page)
   SITE_NAME: 'Fourrière de Belle Roche',
