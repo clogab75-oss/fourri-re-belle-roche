@@ -1,8 +1,8 @@
 /* Réglages des gérants : tarifs, options de vente, historique des actions, connexion Discord. */
-import { h, icon, loading, empty, toast, busy, btn, field, confirmDialog } from '../lib/ui.js';
-import * as api from '../lib/api.js';
-import { adminLayout, pageHead } from '../lib/layout.js';
-import { money, dt, rel } from '../lib/format.js';
+import { h, icon, loading, empty, toast, busy, btn, field, confirmDialog } from './ui.js';
+import * as api from './api.js';
+import { adminLayout, pageHead } from './layout.js';
+import { money, dt, rel } from './format.js';
 
 /* ---------------- Options de vente (extras choisis à l'achat, ex. « Réservoir plein ») ---------------- */
 async function optionsSection() {

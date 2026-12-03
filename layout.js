@@ -1,7 +1,7 @@
 /* Mise en page de l'espace personnel : menu latéral + contenu. */
 import { h, icon, pill } from './ui.js';
 import { state, isManager, isAdmin } from './api.js';
-import { ROLE } from './format.js';
+import { roleLabel } from './format.js';
 
 export function adminLayout(active, ...content) {
   const items = [
@@ -15,11 +15,13 @@ export function adminLayout(active, ...content) {
     isManager() && ['/admin/codes', 'ticket', 'Codes promo', 'codes'],
     isManager() && ['/admin/historique', 'history', 'Historique', 'history'],
     ['/saisies', 'siren', 'Saisies', 'saisies'],
+    isAdmin() && ['/admin/forces', 'shield', "Forces de l'ordre", 'forces'],
+    isAdmin() && ['/admin/partenariats', 'briefcase', 'Partenariats', 'partners'],
     isManager() && ['/admin/discord', 'discord', 'Discord', 'discord'],
   ].filter(Boolean);
   const p = state.profile;
   const nav = h('nav', { class: 'side', 'aria-label': 'Espace personnel' },
-    h('div', { class: 'me' }, h('div', { class: 'n' }, `${p.prenom} ${p.nom}`), h('div', { class: 'small' }, ROLE[p.role] + (isAdmin() ? ' principal' : ''))),
+    h('div', { class: 'me' }, h('div', { class: 'n' }, `${p.prenom} ${p.nom}`), h('div', { class: 'small' }, roleLabel(p) + (isAdmin() ? ' principal' : ''))),
     h('h4', {}, 'Gestion'),
     items.map(([href, ic, label, key, n]) => h('a', { href: '#' + href, 'aria-current': key === active ? 'page' : null }, icon(ic), label, key === 'msg' ? h('span', { dataset: { badge: 'messages' } }, pill(n)) : null)),
     h('h4', {}, 'Site'),

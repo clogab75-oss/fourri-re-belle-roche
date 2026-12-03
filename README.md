@@ -36,7 +36,9 @@ Site web complet pour une fourrière : les visiteurs retrouvent leur véhicule e
 
 **Mise en vente forcée** : sur la fiche d'un véhicule en fourrière, **l'administrateur seul** voit « Mettre en vente maintenant » pour ne pas attendre le délai (refusé si une demande de récupération est en cours).
 
-**Forces de l'ordre et saisies** : un gérant crée des comptes « forces de l'ordre » (*Personnel*, nouveau compte ou compte client existant). Ils n'ont accès qu'à la page **Saisies** (plaque, modèle, couleur, police ou gendarmerie), avec un bouton « Récupérée » et leurs propres statistiques, séparées de celles de la fourrière. Le personnel de la fourrière enregistre les saisies ; ces comptes n'ont aucun accès aux véhicules, conversations ou personnel.
+**Forces de l'ordre (gendarmerie, police nationale, police municipale)** : trois corps, deux grades. L'**administrateur crée les chefs** (*Forces de l'ordre* dans l'espace personnel : nouveau compte, ou compte déjà inscrit). Chaque **chef** ouvre **Mon équipe**, recherche par nom ou prénom un compte déjà inscrit et l'ajoute comme agent de **son** corps (il peut aussi le retirer, mais jamais un autre chef ni un autre corps). Les membres n'ont accès qu'à la page **Saisies** (plaque, modèle, couleur, corps demandeur : gendarmerie, police nationale ou police municipale), avec un bouton « Récupérée » et leurs statistiques, séparées de celles de la fourrière. Le personnel de la fourrière enregistre les saisies ; ces statistiques sont indépendantes de celles des véhicules déposés.
+
+**Partenariats** *(connecté uniquement)* : tout gérant d'entreprise peut, depuis **Partenariat**, envoyer une demande (nom de l'entreprise, activité, ce qu'il compte faire, contact RP). **Seul l'administrateur** l'accepte ou la refuse (page *Partenariats*, avec notification). Un partenaire accepté peut **demander des codes de réduction** (pourcentage, portée, montant proposé en argent RP, code souhaité). L'administrateur accepte (il peut changer le code et le montant, fixer un nombre d'utilisations et une date de fin), puis clique sur **« Paiement reçu »** quand l'argent RP a été remis : **le code n'est actif qu'à ce moment-là**. Le partenaire suit tout sur sa page et voit combien de fois son code a servi.
 
 **Automatique** : à **7 jours** (modifiable) sans réclamation active, un véhicule passe en « En attente de mise en vente », visible **uniquement des gérants et de l'administrateur**.
 
@@ -60,7 +62,10 @@ Site web complet pour une fourrière : les visiteurs retrouvent leur véhicule e
 | Mettre en vente maintenant (sans attendre le délai) | | | | ✅ |
 | Enregistrer une saisie | | ✅ | ✅ | ✅ |
 | Consulter / clôturer les saisies, leurs statistiques | Forces de l'ordre ✅ | ✅ | ✅ | ✅ |
-| Créer un compte forces de l'ordre (nouveau ou existant) | | | ✅ | ✅ |
+| Créer les chefs des forces de l'ordre, voir tous les corps | | | | ✅ |
+| Chef : ajouter / retirer les agents de son corps | Chef de corps ✅ | | | ✅ |
+| Demander un partenariat, puis des codes de réduction | ✅ (connecté) | ✅ | ✅ | ✅ |
+| Accepter / refuser partenariats et codes, confirmer le paiement RP | | | | ✅ |
 | Remettre en vente un véhicule déjà vendu | | | ✅ | ✅ |
 | Saisir un code promo dans une conversation | ✅ (la sienne) | ✅ | ✅ | ✅ |
 | Retirer un code promo d'une conversation | | | ✅ | ✅ |
@@ -74,7 +79,7 @@ Ces droits sont **vérifiés dans la base de données** (fonctions SQL + règles
 ## 2. Technologies
 
 - HTML, CSS et JavaScript « vanilla » (modules ES) : **aucune étape de compilation**
-- [Supabase](https://supabase.com) : PostgreSQL, Auth, Storage, Realtime (bibliothèque `supabase-js`, fournie dans `assets/vendor/`)
+- [Supabase](https://supabase.com) : PostgreSQL, Auth, Storage, Realtime (bibliothèque `supabase-js`, fournie dans la racine du dépôt)
 - [Chart.js](https://www.chartjs.org) pour les graphiques (fourni localement)
 - Polices Barlow / Barlow Condensed (fournies localement) : aucun appel à un service externe hormis Supabase
 - Extensions Postgres : `pgcrypto` (mots de passe hachés en bcrypt), `pg_net` (envoi vers Discord), `pg_cron` (recommandé)
@@ -86,7 +91,7 @@ Ces droits sont **vérifiés dans la base de données** (fonctions SQL + règles
 ### Étape 1 — Supabase : créer les tables et les règles de sécurité
 
 1. Ouvrez votre projet sur [supabase.com/dashboard](https://supabase.com/dashboard) → **SQL Editor** → **New query**.
-2. Ouvrez le fichier **`supabase/install_all.sql`**, copiez tout son contenu, collez-le, cliquez sur **Run**.
+2. Ouvrez le fichier **`install_all.sql`**, copiez tout son contenu, collez-le, cliquez sur **Run**.
    Si un avertissement « destructive operations » apparaît, confirmez : c'est normal.
    Résultat attendu : *Success. No rows returned*.
    Le script crée les tables, les règles de sécurité (RLS), les fonctions, le stockage des photos (bucket `vehicle-photos`) et active le temps réel.
@@ -106,7 +111,7 @@ Ces droits sont **vérifiés dans la base de données** (fonctions SQL + règles
 Elle passe les véhicules à 7 jours en « attente de vente » et envoie les messages Discord en attente, **même si personne ne visite le site**.
 
 1. Supabase → **Database → Extensions** → activez **pg_cron**.
-2. Collez et lancez le contenu de **`supabase/cron_recommended.sql`**.
+2. Collez et lancez le contenu de **`cron_recommended.sql`**.
 
 Sans cela, ces contrôles se déclenchent quand même dès qu'une personne ouvre le site.
 
@@ -116,7 +121,7 @@ Le script de l'étape 1 essaie de l'activer. Vérifiez dans **Database → Exten
 
 ### Étape 5 — Relier le site à Supabase
 
-Ouvrez **`js/config.js`** : l'adresse du projet (`SUPABASE_URL`) et la clé publique (`SUPABASE_KEY`, commençant par `sb_publishable_`) doivent y figurer. Elles sont déjà remplies si vous avez reçu ce projet avec vos valeurs.
+Ouvrez **`config.js`** : l'adresse du projet (`SUPABASE_URL`) et la clé publique (`SUPABASE_KEY`, commençant par `sb_publishable_`) doivent y figurer. Elles sont déjà remplies si vous avez reçu ce projet avec vos valeurs.
 
 Où les retrouver : Supabase → bouton **Connect** en haut de la page du projet → *Project URL* et clé *publishable*.
 
@@ -134,10 +139,11 @@ Le fichier `.env.example` rappelle ces règles. Le site étant statique, il n'y 
 
 ### Étape 6 — Mettre le site sur GitHub
 
-**Méthode simple (sans ligne de commande)**
+**Méthode simple (sans ligne de commande, fonctionne sur Chromebook)**
 1. Créez un compte sur [github.com](https://github.com), puis **New repository** (nom au choix, ex. `fourriere`, visibilité *Public*).
 2. Sur la page du dépôt : **uploading an existing file**.
-3. Décompressez le ZIP, ouvrez le dossier, sélectionnez **tout son contenu** (`index.html`, `assets`, `js`, `supabase`…) et glissez-le dans la page GitHub.
+3. Décompressez le ZIP (sur Chromebook : clic droit sur le ZIP dans *Fichiers* → **Extraire tout**), ouvrez le dossier, sélectionnez **tous les fichiers** (Ctrl + A) et glissez-les dans la page GitHub.
+   Le projet est **à plat** : il n'y a **aucun sous-dossier**, tout est directement à la racine (63 fichiers, GitHub en accepte 100 par envoi).
 4. Cliquez sur **Commit changes**.
 
 **Méthode avec Git**
@@ -168,16 +174,17 @@ git push -u origin main
 
 ### Mettre à jour une installation existante
 
-Quand une nouvelle version du site est livrée (par exemple avec les codes promo) :
-1. **Supabase → SQL Editor** : collez le nouveau `supabase/install_all.sql` et cliquez sur **Run**. Vos comptes, véhicules, conversations, photos, tarifs et webhooks Discord sont **conservés** (le script ne fait qu'ajouter et remplacer les fonctions).
-2. **GitHub** : remplacez les fichiers du dépôt par ceux du nouveau ZIP (même méthode qu'à l'étape 6, en acceptant d'écraser les fichiers existants).
+Pour passer à la version avec les chefs des forces de l'ordre et les partenariats :
+1. **Supabase → SQL Editor → New query** : collez le contenu de **`mise_a_jour_v2.sql`** (seulement ce fichier suffit) et cliquez sur **Run**. Vos comptes, véhicules, conversations, photos, tarifs et webhooks Discord sont **conservés**. L'ancienne « police » des saisies devient « police nationale ». Les anciens comptes « forces de l'ordre » restent actifs : l'administrateur leur attribue un corps et un grade dans *Forces de l'ordre* (bouton *Modifier*).
+   (Pour une installation neuve, utilisez `install_all.sql`, qui contient tout.)
+2. **GitHub** : remplacez les fichiers du dépôt par ceux du nouveau ZIP (même méthode qu'à l'étape 6, en acceptant d'écraser). Si votre ancien dépôt avait des dossiers `js`, `assets`, `supabase`, supprimez-les : tout est maintenant à la racine.
 3. Actualisez le site (Ctrl + F5).
 
 ---
 
 ## 4. Discord
 
-Bouton **Discord** en haut à droite du site (lien : `https://discord.gg/3bJfngda2G`, modifiable dans `js/config.js`).
+Bouton **Discord** en haut à droite du site (lien : `https://discord.gg/3bJfngda2G`, modifiable dans `config.js`).
 
 **Espace personnel → Discord** (gérants) permet de relier trois salons avec des webhooks :
 
@@ -199,28 +206,30 @@ Bon à savoir :
 
 ## 5. Structure du projet
 
+Tout est à la racine, sans dossier :
+
 ```
-index.html               Page unique (le site change de « page » grâce au # dans l'adresse)
-404.html                 Redirection vers l'accueil
-js/
-  config.js              ← À MODIFIER : adresse Supabase, clé publique, nom du site, lien Discord
-  main.js                Démarrage, en-tête, notifications, routes
-  lib/                   api.js (accès Supabase), router.js, ui.js, cartes, formats, photos…
-  pages/                 Une page = un fichier (home, lists, auth, messages, admin*.js, admin-codes.js…)
-assets/
-  css/                   base.css (composants), app.css (pages)
-  img/                   Logo et icônes
-  fonts/  vendor/        Polices, supabase-js, Chart.js (tout est local)
-supabase/
-  install_all.sql        ← À coller dans le SQL Editor (étape 1)
-  create_admin.sql       Création de Gabin Muller (étape 2)
-  cron_recommended.sql   Tâche automatique (étape 3)
-  parts/                 Les 8 fichiers qui composent install_all.sql (lecture / maintenance)
-scripts/build-sql.sh     Régénère install_all.sql à partir de parts/
-.env.example             Rappel des valeurs et de leur niveau de confidentialité
+index.html, 404.html          Page unique et redirection
+config.js                     ← À MODIFIER : adresse Supabase, clé publique, nom du site, lien Discord
+main.js                       Démarrage, en-tête, notifications, routes
+api.js, router.js, ui.js,     Bibliothèque : accès Supabase, navigation, composants, formats, photos, icônes
+cards.js, format.js, ...
+home.js, lists.js, auth.js,   Une page = un fichier
+messages.js, seizures.js,
+forces.js (équipes), partners.js (partenariat), admin*.js (espace personnel)
+base.css, app.css             Styles
+logo*.png, favicon.png...     Images
+barlow*.woff2                 Polices (locales)
+supabase.js, chart.umd.js     Bibliothèques (locales)
+install_all.sql               ← Installation complète (étape 1)
+mise_a_jour_v2.sql            ← Mise à jour d'une base existante
+create_admin.sql              Création de Gabin Muller (étape 2)
+cron_recommended.sql          Tâche automatique (étape 3)
+01_...sql à 09_...sql         Les 9 fichiers qui composent install_all.sql (lecture / maintenance)
+build-sql.sh                  Régénère install_all.sql à partir des 01 à 09
 ```
 
-Les scripts SQL, dans l'ordre : `01` tables · `02` comptes, personnel, triggers · `03` véhicules, demandes, conversations, ventes, statistiques · `04` codes promo · `05` options de vente, tarif anticipé, achat direct, saisies, forces de l'ordre · `06` Discord · `07` sécurité (RLS, droits) · `08` stockage et temps réel.
+Les scripts SQL, dans l'ordre : `01` tables · `02` comptes, personnel, triggers · `03` véhicules, demandes, conversations, ventes, statistiques · `04` codes promo · `05` options de vente, tarif anticipé, achat direct, clôture des saisies · `06` Discord · `07` sécurité (RLS, droits) · `08` stockage et temps réel · `09` forces de l'ordre (corps et grades), saisies, partenariats, codes des partenaires.
 
 ---
 
@@ -230,6 +239,7 @@ Les scripts SQL, dans l'ordre : `01` tables · `02` comptes, personnel, triggers
 - **Aucune écriture directe** depuis le navigateur, hormis l'envoi d'un message : tout passe par des fonctions SQL qui vérifient le rôle. L'auteur, le rôle et l'heure d'un message, la date et l'auteur d'un véhicule, les jours et les montants sont **imposés par le serveur**.
 - **RLS activée** sur toutes les tables ; un client ne voit que ses propres conversations ; les véhicules « en attente de vente » sont invisibles hors gérants / admin.
 - **Gabin Muller** : identité réservée, création possible uniquement depuis le SQL Editor, non supprimable, non modifiable, non licenciable.
+- **Chefs et partenariats** : seul l'administrateur crée un chef ; un chef ne peut agir que sur les agents de son propre corps (contrôlé côté serveur, pas seulement dans l'affichage). Les demandes de partenariat et de codes ne sont lisibles que par leur auteur et par l'administrateur ; un code accordé reste **inactif jusqu'à la confirmation du paiement** et un gérant ne peut ni l'activer avant ni le supprimer.
 - **Forces de l'ordre** : rôle distinct, qui n'est pas considéré comme du personnel : aucune lecture des véhicules, conversations, personnel ni statistiques de la fourrière (règles RLS + contrôles dans chaque fonction). **Achat direct** : le prix n'est jamais fourni par le navigateur ; un client ne peut acheter que depuis sa propre conversation.
 - **Codes promo** : les tables de codes ne sont lisibles par personne depuis le navigateur (accès uniquement par des fonctions vérifiant le rôle). Un client ne peut ni créer un code, ni modifier sa réduction, ni appliquer un code sur la conversation d'un autre. Anti-devinette : 8 essais ratés en 10 minutes bloquent la saisie. Un code abandonné (conversation fermée sans récupération ni vente) est rendu disponible.
 - Le texte saisi (modèles, messages…) est toujours affiché comme **du texte**, jamais comme du HTML.
@@ -241,7 +251,7 @@ Les scripts SQL, dans l'ordre : `01` tables · `02` comptes, personnel, triggers
 
 | Symptôme | À vérifier |
 |---|---|
-| « Configuration requise » à l'ouverture | `js/config.js` : adresse et clé Supabase renseignées, sans espace. |
+| « Configuration requise » à l'ouverture | `config.js` : adresse et clé Supabase renseignées, sans espace. |
 | Connexion impossible | Nom / prénom exacts (accents et majuscules sans importance). Le compte Gabin n'existe qu'après l'étape 2. |
 | Erreur « function … does not exist » | Le script `install_all.sql` n'a pas été exécuté en entier (étape 1). |
 | Les photos ne s'envoient pas | Le bucket `vehicle-photos` est créé par le script ; vérifiez Storage. Photos JPEG / PNG / WebP uniquement. |
@@ -250,4 +260,4 @@ Les scripts SQL, dans l'ordre : `01` tables · `02` comptes, personnel, triggers
 | Un code promo est refusé | Message affiché dans la fenêtre : code inconnu, désactivé, expiré, épuisé, réservé à la fourrière ou à la vente, ou déjà utilisé avec ce compte. *Espace personnel → Codes promo → Utilisations* montre qui l'a utilisé. |
 | Le chat met quelques secondes à se mettre à jour | Le temps réel Supabase est utilisé ; à défaut le site interroge la base toutes les 5 secondes. |
 
-**Changer le nom du site** : `SITE_NAME` dans `js/config.js` (et le texte du logo si besoin). **Changer les tarifs / le délai de 7 jours** : *Espace personnel → Tarifs*.
+**Changer le nom du site** : `SITE_NAME` dans `config.js` (et le texte du logo si besoin). **Changer les tarifs / le délai de 7 jours** : *Espace personnel → Tarifs*.

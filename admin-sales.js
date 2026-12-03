@@ -1,10 +1,10 @@
 /* Ventes (gérants) : tarification anticipée, véhicules en attente de mise en vente, annonces en cours, ventes réalisées. */
-import { h, icon, badge, loading, empty, toast, busy, btn, field, confirmDialog, openModal } from '../lib/ui.js';
-import * as api from '../lib/api.js';
-import { adminLayout, pageHead } from '../lib/layout.js';
-import { plateEl, colorTag, photoBlock, meta, meter } from '../lib/cards.js';
-import { money, dt } from '../lib/format.js';
-import { saleModal, soldModal, relistModal } from '../lib/actions.js';
+import { h, icon, badge, loading, empty, toast, busy, btn, field, confirmDialog, openModal } from './ui.js';
+import * as api from './api.js';
+import { adminLayout, pageHead } from './layout.js';
+import { plateEl, colorTag, photoBlock, meta, meter } from './cards.js';
+import { money, dt } from './format.js';
+import { saleModal, soldModal, relistModal } from './actions.js';
 
 /* Prépare (ou modifie) le prix de vente d'un véhicule encore en fourrière : rien n'est publié
    tant que le délai de 7 jours n'est pas atteint sans réclamation. */

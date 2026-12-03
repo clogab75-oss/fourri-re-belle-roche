@@ -1,5 +1,5 @@
-import { h, icon, busy, toast, field } from '../lib/ui.js';
-import * as api from '../lib/api.js';
+import { h, icon, busy, toast, field } from './ui.js';
+import * as api from './api.js';
 
 const safeNext = (n) => (typeof n === 'string' && n.startsWith('/') && !n.startsWith('//') ? n : '/');
 const nameInput = (id, ac) => h('input', { class: 'input', id, type: 'text', autocomplete: ac, maxlength: '40', required: true, autocapitalize: 'words' });

@@ -1,8 +1,8 @@
 /* Codes promo (gérants) : création, suivi des utilisations, activation / désactivation. */
-import { h, icon, loading, empty, toast, busy, btn, openModal, confirmDialog } from '../lib/ui.js';
-import * as api from '../lib/api.js';
-import { adminLayout, pageHead } from '../lib/layout.js';
-import { money, dt } from '../lib/format.js';
+import { h, icon, loading, empty, toast, busy, btn, openModal, confirmDialog } from './ui.js';
+import * as api from './api.js';
+import { adminLayout, pageHead } from './layout.js';
+import { money, dt } from './format.js';
 
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const generate = () => 'PROMO-' + Array.from(crypto.getRandomValues(new Uint32Array(5)), (n) => ALPHA[n % ALPHA.length]).join('');

@@ -1,13 +1,13 @@
 /* Véhicules : liste, ajout, fiche détaillée (photos, modification, statut, historique). */
-import { h, icon, badge, loading, empty, toast, busy, btn, field, openModal, confirmDialog, debounce } from '../lib/ui.js';
-import * as api from '../lib/api.js';
-import { adminLayout, pageHead } from '../lib/layout.js';
-import { plateEl, colorTag, pathsOf } from '../lib/cards.js';
-import { money, dt, rel, norm, plateKey } from '../lib/format.js';
-import { photoPicker } from '../lib/photopicker.js';
-import { recoveredModal, saleModal, soldModal, relistModal } from '../lib/actions.js';
+import { h, icon, badge, loading, empty, toast, busy, btn, field, openModal, confirmDialog, debounce } from './ui.js';
+import * as api from './api.js';
+import { adminLayout, pageHead } from './layout.js';
+import { plateEl, colorTag, pathsOf } from './cards.js';
+import { money, dt, rel, norm, plateKey } from './format.js';
+import { photoPicker } from './photopicker.js';
+import { recoveredModal, saleModal, soldModal, relistModal } from './actions.js';
 import { plannedModal } from './admin-sales.js';
-import { lightbox } from '../lib/ui.js';
+import { lightbox } from './ui.js';
 
 export function addVehicleModal(onCreated) {
   const plate = h('input', { class: 'input', id: 'v-plate', type: 'text', maxlength: '16', autocomplete: 'off', placeholder: 'AB-123-CD', required: true });
@@ -90,7 +90,7 @@ export async function detail({ params, navigate }) {
     const addInput = h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', multiple: true, class: 'sr-only', tabindex: '-1', 'aria-label': 'Ajouter des photos', onChange: () => addPhotos([...addInput.files]) });
     async function addPhotos(files) {
       if (!files.length) return;
-      const { compress } = await import('../lib/photos.js');
+      const { compress } = await import('./photos.js');
       try { toast('Envoi des photos…'); const blobs = []; for (const f of files) blobs.push(await compress(f)); const paths = await api.uploadPhotos(id, blobs);
         try { await api.addPhotos(id, paths); } catch (e) { await api.removeFromStorage(paths); throw e; }
         toast('Photos ajoutées.', 'ok'); reload(); } catch (e) { toast(e.message, 'error'); }

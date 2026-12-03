@@ -424,7 +424,7 @@ create table if not exists public.seizures (
   plate_key         text not null,
   model             text not null check (char_length(btrim(model)) between 1 and 60),
   color             text not null check (char_length(btrim(color)) between 1 and 40),
-  agency            text not null check (agency in ('police', 'gendarmerie')),
+  agency            text not null check (agency in ('police_nationale', 'police_municipale', 'gendarmerie')),
   status            text not null default 'en_cours' check (status in ('en_cours', 'recuperee')),
   created_by        uuid references public.profiles (id) on delete set null,
   created_by_name   text,

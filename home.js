@@ -1,6 +1,6 @@
-import { h, icon } from '../lib/ui.js';
-import * as api from '../lib/api.js';
-import { money } from '../lib/format.js';
+import { h, icon } from './ui.js';
+import * as api from './api.js';
+import { money } from './format.js';
 
 export default async function home({ navigate }) {
   const [pr, imp, sale] = await Promise.all([api.pricing().catch(() => null), api.impound().catch(() => []), api.forSale().catch(() => [])]);

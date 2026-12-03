@@ -8,18 +8,18 @@
   <meta name="theme-color" content="#081a28">
   <!-- Protection supplémentaire : le site ne peut charger que ses propres fichiers et parler à Supabase. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://*.supabase.co; font-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
-  <link rel="icon" type="image/png" href="assets/img/favicon.png">
-  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-  <link rel="stylesheet" href="assets/css/base.css">
-  <link rel="stylesheet" href="assets/css/app.css">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="app.css">
 </head>
 <body>
   <a class="skip" href="#view">Aller au contenu</a>
   <div id="app"></div>
   <div class="toasts" id="toasts" aria-live="polite"></div>
   <noscript><p>Ce site a besoin de JavaScript pour fonctionner.</p></noscript>
-  <script src="js/config.js"></script>
-  <script src="assets/vendor/supabase.js"></script>
-  <script type="module" src="js/main.js"></script>
+  <script src="config.js"></script>
+  <script src="supabase.js"></script>
+  <script type="module" src="main.js"></script>
 </body>
 </html>

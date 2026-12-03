@@ -71,30 +71,6 @@ begin
   return v_id;
 end $$;
 
-create or replace function public.set_discount_code_active(p_id uuid, p_active boolean) returns void
-language plpgsql security definer set search_path = public, private as $$
-declare v_uid uuid := private.require_manager(); v_d public.discount_codes;
-begin
-  update public.discount_codes set active = coalesce(p_active, false) where id = p_id returning * into v_d;
-  if not found then raise exception 'Code introuvable.'; end if;
-  perform private.log_action('discount.toggle', 'discount_code', p_id, null,
-    format('%s a %s le code promo %s', private.display_name(v_uid), case when v_d.active then 'réactivé' else 'désactivé' end, v_d.code));
-end $$;
-
-create or replace function public.delete_discount_code(p_id uuid) returns void
-language plpgsql security definer set search_path = public, private as $$
-declare v_uid uuid := private.require_manager(); v_d public.discount_codes;
-begin
-  select * into v_d from public.discount_codes where id = p_id for update;
-  if not found then raise exception 'Code introuvable.'; end if;
-  if exists (select 1 from public.discount_redemptions where code_id = p_id) then
-    raise exception 'Ce code a déjà été utilisé : désactivez-le plutôt que de le supprimer.';
-  end if;
-  delete from public.discount_codes where id = p_id;
-  perform private.log_action('discount.delete', 'discount_code', p_id, null,
-    format('%s a supprimé le code promo %s', private.display_name(v_uid), v_d.code));
-end $$;
-
 create or replace function public.list_discount_codes()
 returns table (id uuid, code text, percent integer, scope text, max_uses integer, once_per_client boolean,
                expires_at timestamptz, active boolean, note text, created_by_name text, created_at timestamptz,

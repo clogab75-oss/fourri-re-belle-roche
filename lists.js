@@ -1,8 +1,8 @@
 /* Pages publiques : véhicules en fourrière et véhicules à vendre (recherche en direct). */
-import { h, icon, badge, empty, loading, toast, busy, debounce } from '../lib/ui.js';
-import * as api from '../lib/api.js';
-import { plateEl, colorTag, photoBlock, meta, meter, saleMeter } from '../lib/cards.js';
-import { dt, norm, plateKey, money } from '../lib/format.js';
+import { h, icon, badge, empty, loading, toast, busy, debounce } from './ui.js';
+import * as api from './api.js';
+import { plateEl, colorTag, photoBlock, meta, meter, saleMeter } from './cards.js';
+import { dt, norm, plateKey, money } from './format.js';
 
 export const impoundPage = (ctx) => listPage(ctx, false);
 export const salePage = (ctx) => listPage(ctx, true);

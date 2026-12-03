@@ -1,19 +1,19 @@
 /* Démarrage du site : session, en-tête, routes, actualisations régulières. */
-import { cfg, configured, sb, state, subscribe, syncSession, refreshUnread, heartbeat, isLogged, isStaff, isManager, isPolice, authFlow, logout, notifications, markNotifications, watch } from './lib/api.js';
-import { h, icon, pill, loading } from './lib/ui.js';
-import { add, start, navigate, refresh } from './lib/router.js';
-import { rel, initials } from './lib/format.js';
+import { cfg, configured, sb, state, subscribe, syncSession, refreshUnread, heartbeat, isLogged, isStaff, isManager, isPolice, isForceChief, isAdmin, authFlow, logout, notifications, markNotifications, watch } from './api.js';
+import { h, icon, pill, loading } from './ui.js';
+import { add, start, navigate, refresh } from './router.js';
+import { rel, initials } from './format.js';
 
 const app = document.getElementById('app');
 
 function setup() {
   app.replaceChildren(h('div', { class: 'setup-screen' }, h('div', { class: 'card card-pad stack' },
     h('h1', {}, 'Configuration requise'),
-    h('p', {}, 'Le site n\'est pas encore relié à Supabase. Ouvrez le fichier ', h('span', { class: 'kbd' }, 'js/config.js'), ' et renseignez SUPABASE_URL et SUPABASE_KEY (voir le README).'))));
+    h('p', {}, 'Le site n\'est pas encore relié à Supabase. Ouvrez le fichier ', h('span', { class: 'kbd' }, 'config.js'), ' et renseignez SUPABASE_URL et SUPABASE_KEY (voir le README).'))));
 }
 
 /* ---------- Routes ---------- */
-const P = (file, name = 'default') => () => import(`./pages/${file}.js`).then((m) => m[name]);
+const P = (file, name = 'default') => () => import(`./${file}.js`).then((m) => m[name]);
 add('/', 'public', P('home'));
 add('/vehicules', 'public', P('lists', 'impoundPage'));
 add('/vente', 'public', P('lists', 'salePage'));
@@ -34,6 +34,10 @@ add('/admin/codes', 'manager', P('admin-codes'));
 add('/admin/historique', 'manager', P('admin-settings', 'history'));
 add('/admin/discord', 'manager', P('admin-settings', 'discord'));
 add('/saisies', 'saisies', P('seizures'));
+add('/partenariat', 'auth', P('partners'));
+add('/equipe', 'chief', P('forces', 'teamPage'));
+add('/admin/forces', 'admin', P('forces', 'adminForcesPage'));
+add('/admin/partenariats', 'admin', P('admin-partners'));
 
 const access = (g) => {
   if (g === 'public') return 'ok';
@@ -43,6 +47,8 @@ const access = (g) => {
   if (g === 'staff') return isStaff() ? 'ok' : 'forbidden';
   if (g === 'manager') return isManager() ? 'ok' : 'forbidden';
   if (g === 'saisies') return (isStaff() || isPolice()) ? 'ok' : 'forbidden';
+  if (g === 'chief') return (isForceChief() || isAdmin()) ? 'ok' : 'forbidden';
+  if (g === 'admin') return isAdmin() ? 'ok' : 'forbidden';
   return 'forbidden';
 };
 
@@ -60,6 +66,8 @@ function renderHeader() {
   const links = [['/', 'Accueil'], ['/vehicules', 'Véhicules en fourrière'], ['/vente', 'À vendre']];
   if (logged && !isPolice()) links.push(['/messages', 'Messages', 'messages']);
   if (isPolice() && !isStaff()) links.push(['/saisies', 'Saisies']);
+  if (isForceChief()) links.push(['/equipe', 'Mon équipe']);
+  if (logged) links.push(['/partenariat', 'Partenariat']);
   if (isStaff()) links.push(['/admin', 'Espace personnel']);
   const nav = h('nav', { class: `main-nav${navOpen ? ' open' : ''}`, id: 'main-nav', 'aria-label': 'Navigation principale' },
     links.map(([href, label, badge]) => h('a', { href: '#' + href, 'aria-current': isActive(href) ? 'page' : null, onClick: () => { navOpen = false; nav.classList.remove('open'); } },
@@ -75,7 +83,7 @@ function renderHeader() {
       : [h('a', { class: 'btn secondary sm hide-sm', href: '#/connexion' }, 'Connexion'), h('a', { class: 'btn sm', href: '#/inscription' }, 'Inscription')],
     h('a', { class: 'btn-discord', href: cfg.DISCORD_INVITE, target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Rejoindre notre serveur Discord' }, icon('discord'), h('span', {}, 'Discord')));
   header.replaceChildren(h('div', { class: 'container header-in' },
-    h('a', { class: 'brand', href: '#/', 'aria-label': `${cfg.SITE_NAME} — accueil` }, h('img', { src: 'assets/img/logo-256.png', alt: cfg.SITE_NAME })),
+    h('a', { class: 'brand', href: '#/', 'aria-label': `${cfg.SITE_NAME} — accueil` }, h('img', { src: 'logo-256.png', alt: cfg.SITE_NAME })),
     nav, actions, burger));
   updateBadges();
 }

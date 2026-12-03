@@ -1,7 +1,7 @@
 -- =====================================================================
 --  FOURRIÈRE DE BELLE ROCHE — Base de données
 --  Fichier 5/8 : options de vente, tarification anticipée, achat direct,
---                comptes des forces de l'ordre, saisies
+--                clôture des saisies (comptes forces de l'ordre : fichier 9)
 --
 --  • Options de vente : le gérant crée des extras à prix fixe (« Réservoir
 --    plein », « Moteur réparé »…) que l'acheteur coche au moment d'acheter.
@@ -260,68 +260,6 @@ begin
 end $$;
 
 -- =====================================================================
---  COMPTES DES FORCES DE L'ORDRE (aucun droit sur la fourrière)
--- =====================================================================
-create or replace function public.create_police_account(p_nom text, p_prenom text, p_password text) returns jsonb
-language plpgsql security definer set search_path = public, extensions, private, auth as $$
-declare
-  v_uid uuid := private.require_manager();
-  v_nom text := btrim(coalesce(p_nom, '')); v_prenom text := btrim(coalesce(p_prenom, ''));
-  v_nk text; v_pk text; v_id uuid; v_code text;
-begin
-  perform private.check_identity(v_nom, v_prenom);
-  perform private.check_password(p_password);
-  v_nk := private.norm_key(v_nom); v_pk := private.norm_key(v_prenom);
-  if private.is_reserved_identity(v_nk, v_pk) then raise exception 'Ce nom RP est réservé.'; end if;
-  if exists (select 1 from public.profiles where nom_key = v_nk and prenom_key = v_pk) then
-    raise exception 'Une personne porte déjà ce nom et ce prénom RP.';
-  end if;
-  begin
-    v_id := private.create_auth_user(v_nom, v_prenom, p_password);
-  exception when unique_violation then
-    raise exception 'Une personne porte déjà ce nom et ce prénom RP.';
-  end;
-  update public.profiles set role = 'forces_ordre' where id = v_id;
-  v_code := private.issue_recovery_code(v_id);
-  perform private.log_action('police.create', 'profile', v_id, null,
-    format('%s a créé un compte forces de l''ordre pour %s %s', private.display_name(v_uid), initcap(lower(v_prenom)), initcap(lower(v_nom))));
-  return jsonb_build_object('id', v_id, 'recovery_code', v_code);
-end $$;
-
-create or replace function public.list_police_accounts() returns table (id uuid, nom text, prenom text, created_at timestamptz, last_seen_at timestamptz)
-language plpgsql stable security definer set search_path = public, private as $$
-begin
-  perform private.require_manager();
-  return query select p.id, p.nom, p.prenom, p.created_at, p.last_seen_at from public.profiles p where p.role = 'forces_ordre' order by p.created_at desc;
-end $$;
-
-create or replace function public.revoke_police_account(p_id uuid) returns void
-language plpgsql security definer set search_path = public, private as $$
-declare v_uid uuid := private.require_manager(); v_p public.profiles;
-begin
-  select * into v_p from public.profiles where id = p_id and role = 'forces_ordre' for update;
-  if not found then raise exception 'Compte introuvable.'; end if;
-  update public.profiles set role = 'client' where id = p_id;
-  perform private.log_action('police.revoke', 'profile', p_id, null,
-    format('%s a retiré l''accès forces de l''ordre de %s %s', private.display_name(v_uid), v_p.prenom, v_p.nom));
-end $$;
-
--- Nomme un compte client existant comme forces de l'ordre (sans passer par le personnel de la fourrière).
-create or replace function public.recruit_police_existing(p_user_id uuid) returns void
-language plpgsql security definer set search_path = public, private as $$
-declare v_uid uuid := private.require_manager(); v_t public.profiles;
-begin
-  select * into v_t from public.profiles where id = p_user_id for update;
-  if not found then raise exception 'Compte introuvable.'; end if;
-  if v_t.role <> 'client' then raise exception 'Cette personne n''est pas un simple compte client.'; end if;
-  update public.profiles set role = 'forces_ordre' where id = p_user_id;
-  perform private.log_action('police.recruit', 'profile', p_user_id, null,
-    format('%s a donné l''accès forces de l''ordre à %s %s', private.display_name(v_uid), v_t.prenom, v_t.nom));
-  perform private.notify_user(p_user_id, 'staff', 'Accès forces de l''ordre',
-    'Vous pouvez désormais consulter le registre des saisies.', '#/saisies');
-end $$;
-
--- =====================================================================
 --  REMETTRE EN VENTE APRÈS UNE VENTE (l'acheteur se rétracte, par exemple).
 --  Ne modifie jamais la vente déjà conclue : une nouvelle annonce est créée.
 -- =====================================================================
@@ -352,32 +290,8 @@ begin
 end $$;
 
 -- =====================================================================
---  SAISIES (créées par le personnel de la fourrière, suivies par tous les deux)
+--  SAISIES : clôture / suppression (création et statistiques : fichier 9)
 -- =====================================================================
-create or replace function public.create_seizure(p_plate text, p_model text, p_color text, p_agency text) returns uuid
-language plpgsql security definer set search_path = public, private as $$
-declare
-  v_uid uuid := private.require_staff(); v_name text := private.display_name(v_uid);
-  v_plate text := upper(btrim(coalesce(p_plate, ''))); v_key text; v_model text := btrim(coalesce(p_model, '')); v_color text := btrim(coalesce(p_color, ''));
-  v_id uuid;
-begin
-  if char_length(v_plate) < 2 then raise exception 'Le numéro de plaque est obligatoire.'; end if;
-  if v_model = '' then raise exception 'Le modèle est obligatoire.'; end if;
-  if v_color = '' then raise exception 'La couleur est obligatoire.'; end if;
-  if p_agency not in ('police', 'gendarmerie') then raise exception 'Indiquez qui a demandé la saisie : police ou gendarmerie.'; end if;
-  v_key := regexp_replace(v_plate, '[^A-Z0-9]', '', 'g');
-  if exists (select 1 from public.seizures where plate_key = v_key and status = 'en_cours') then
-    raise exception 'Une saisie est déjà en cours pour cette plaque.';
-  end if;
-  insert into public.seizures (plate, plate_key, model, color, agency, created_by, created_by_name)
-  values (v_plate, v_key, v_model, v_color, p_agency, v_uid, v_name) returning id into v_id;
-  perform private.log_action('seizure.create', 'seizure', v_id, null,
-    format('%s a enregistré une saisie %s pour %s (%s, %s)', v_name, case p_agency when 'police' then 'police' else 'gendarmerie' end, v_plate, v_model, v_color));
-  perform private.notify_roles(array['forces_ordre'], 'seizure', 'Nouvelle saisie enregistrée',
-    format('%s — %s (%s), demandée par la %s', v_plate, v_model, v_color, case p_agency when 'police' then 'police' else 'gendarmerie' end), '#/saisies');
-  return v_id;
-end $$;
-
 create or replace function public.mark_seizure_recovered(p_id uuid) returns void
 language plpgsql security definer set search_path = public, private as $$
 declare v_uid uuid := private.require_police_or_staff(); v_name text := private.display_name(v_uid); v_s public.seizures;
@@ -401,23 +315,3 @@ begin
     format('%s a supprimé la saisie de %s', private.display_name(v_uid), v_s.plate));
 end $$;
 
--- Statistiques dédiées aux saisies : volontairement séparées de get_stats().
-create or replace function public.get_seizure_stats() returns jsonb
-language plpgsql stable security definer set search_path = public, private as $$
-declare v_today date := (now() at time zone 'Europe/Paris')::date; v_daily jsonb;
-begin
-  perform private.require_police_or_staff();
-  select coalesce(jsonb_agg(jsonb_build_object('day', to_char(d.day, 'YYYY-MM-DD'), 'created', coalesce(c.n, 0), 'recovered', coalesce(r.n, 0)) order by d.day), '[]'::jsonb)
-    into v_daily
-    from (select generate_series((v_today - 29)::timestamp, v_today::timestamp, interval '1 day')::date as day) d
-    left join (select (created_at at time zone 'Europe/Paris')::date as day, count(*) as n from public.seizures group by 1) c on c.day = d.day
-    left join (select (recovered_at at time zone 'Europe/Paris')::date as day, count(*) as n from public.seizures where recovered_at is not null group by 1) r on r.day = d.day;
-  return jsonb_build_object(
-    'total', (select count(*) from public.seizures),
-    'en_cours', (select count(*) from public.seizures where status = 'en_cours'),
-    'recuperees', (select count(*) from public.seizures where status = 'recuperee'),
-    'police', (select count(*) from public.seizures where agency = 'police'),
-    'gendarmerie', (select count(*) from public.seizures where agency = 'gendarmerie'),
-    'today', (select count(*) from public.seizures where (created_at at time zone 'Europe/Paris')::date = v_today),
-    'daily', v_daily);
-end $$;

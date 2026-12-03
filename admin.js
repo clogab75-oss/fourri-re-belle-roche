@@ -1,14 +1,14 @@
 /* Tableau de bord et statistiques (données réelles, calculées par la base). */
-import { h, icon, badge, loading, empty } from '../lib/ui.js';
-import * as api from '../lib/api.js';
-import { adminLayout, pageHead } from '../lib/layout.js';
-import { money, rel, dt, STATUS } from '../lib/format.js';
-import { plateEl } from '../lib/cards.js';
+import { h, icon, badge, loading, empty } from './ui.js';
+import * as api from './api.js';
+import { adminLayout, pageHead } from './layout.js';
+import { money, rel, dt, STATUS } from './format.js';
+import { plateEl } from './cards.js';
 
 let chartP;
 export function loadChart() {
   if (window.Chart) return Promise.resolve(window.Chart);
-  if (!chartP) chartP = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'assets/vendor/chart.umd.js'; s.onload = () => ok(window.Chart); s.onerror = () => { chartP = null; ko(new Error('Graphiques indisponibles.')); }; document.head.append(s); });
+  if (!chartP) chartP = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'chart.umd.js'; s.onload = () => ok(window.Chart); s.onerror = () => { chartP = null; ko(new Error('Graphiques indisponibles.')); }; document.head.append(s); });
   return chartP;
 }
 const C = { blue: '#0f5aa6', green: '#1a7f4f', amber: '#f5b400', violet: '#6247c2', navy: '#173a55', gray: '#8a949e', red: '#c2342a', teal: '#1a9c8e' };

@@ -16,6 +16,8 @@ export const role = () => (state.profile ? state.profile.role : null);
 export const isLogged = () => !!(state.session && state.profile);
 export const isStaff = () => ['employe', 'gerant', 'admin'].includes(role());
 export const isPolice = () => role() === 'forces_ordre';
+export const isForceChief = () => role() === 'forces_ordre' && state.profile?.grade === 'chef';
+export const forceCorps = () => state.profile?.corps || null;
 export const isManager = () => ['gerant', 'admin'].includes(role());
 export const isAdmin = () => role() === 'admin';
 
@@ -165,15 +167,33 @@ export const forceForSale = (id) => rpc('admin_force_for_sale', { p_vehicle_id: 
 export const relistAfterSale = (id, price, description, promoPercent) => rpc('relist_after_sale', { p_vehicle_id: id, p_price: price ?? null, p_description: description || null, p_promo_percent: promoPercent ?? null });
 
 /* ---------- Forces de l'ordre et saisies ---------- */
-export const createPoliceAccount = (nom, prenom, password) => rpc('create_police_account', { p_nom: nom, p_prenom: prenom, p_password: password });
-export const policeAccounts = () => rpc('list_police_accounts');
-export const revokePolice = (id) => rpc('revoke_police_account', { p_id: id });
-export const recruitPolice = (id) => rpc('recruit_police_existing', { p_user_id: id });
+export const forceMembers = () => rpc('list_force_members');
+export const forceSearch = (term) => rpc('force_search_candidates', { p_term: term });
+export const forceAddAgent = (id) => rpc('force_add_agent', { p_user_id: id });
+export const forceRemove = (id) => rpc('force_remove_member', { p_user_id: id });
+export const adminCreateChief = (nom, prenom, password, corps) => rpc('admin_create_chief', { p_nom: nom, p_prenom: prenom, p_password: password, p_corps: corps });
+export const adminSetForceMember = (id, corps, grade) => rpc('admin_set_force_member', { p_user_id: id, p_corps: corps, p_grade: grade });
 export const seizures = () => q(sb.from('seizures').select('*').order('created_at', { ascending: false }).limit(500));
 export const createSeizure = (plate, model, color, agency) => rpc('create_seizure', { p_plate: plate, p_model: model, p_color: color, p_agency: agency });
 export const recoverSeizure = (id) => rpc('mark_seizure_recovered', { p_id: id });
 export const deleteSeizure = (id) => rpc('delete_seizure', { p_id: id });
 export const seizureStats = () => rpc('get_seizure_stats');
+
+/* ---------- Partenariats et codes des partenaires ---------- */
+export const myPartnerships = () => q(sb.from('partnerships').select('*').eq('applicant_id', state.profile.id).order('created_at', { ascending: false }));
+export const myCodeRequests = () => q(sb.from('partner_code_requests').select('*').eq('requester_id', state.profile.id).order('created_at', { ascending: false }));
+export const myCodeUses = () => rpc('my_partner_code_uses');
+export const submitPartnership = (o) => rpc('submit_partnership', { p_company: o.company, p_activity: o.activity, p_plans: o.plans, p_contact: o.contact || null });
+export const cancelPartnership = (id) => rpc('cancel_partnership', { p_id: id });
+export const requestPartnerCode = (o) => rpc('request_partner_code', { p_partnership_id: o.partnershipId, p_percent: o.percent, p_scope: o.scope, p_proposed_amount: o.amount, p_wanted_code: o.code || null, p_reason: o.reason || null });
+export const cancelCodeRequest = (id) => rpc('cancel_code_request', { p_id: id });
+export const allPartnerships = () => q(sb.from('partnerships').select('*').order('created_at', { ascending: false }).limit(500));
+export const allCodeRequests = () => q(sb.from('partner_code_requests').select('*').order('created_at', { ascending: false }).limit(500));
+export const decidePartnership = (id, accept, note) => rpc('admin_decide_partnership', { p_id: id, p_accept: accept, p_note: note || null });
+export const endPartnership = (id, note) => rpc('admin_end_partnership', { p_id: id, p_note: note || null });
+export const acceptCodeRequest = (id, o) => rpc('admin_accept_code_request', { p_id: id, p_code: o.code || null, p_final_amount: o.amount ?? null, p_max_uses: o.maxUses ?? null, p_expires_at: o.expiresAt || null, p_once_per_client: o.once !== false, p_note: o.note || null });
+export const confirmCodePayment = (id) => rpc('admin_confirm_code_payment', { p_id: id });
+export const refuseCodeRequest = (id, note) => rpc('admin_refuse_code_request', { p_id: id, p_note: note || null });
 
 /* ---------- Discord (gérants) ---------- */
 export const discordSettings = () => rpc('get_discord_settings');

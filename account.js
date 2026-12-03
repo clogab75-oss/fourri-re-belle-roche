@@ -1,6 +1,6 @@
-import { h, icon, busy, toast, field } from '../lib/ui.js';
-import * as api from '../lib/api.js';
-import { ROLE, dateOnly, initials } from '../lib/format.js';
+import { h, icon, busy, toast, field } from './ui.js';
+import * as api from './api.js';
+import { roleLabel, dateOnly, initials } from './format.js';
 
 export default async function account({ navigate }) {
   const p = api.state.profile;
@@ -18,7 +18,7 @@ export default async function account({ navigate }) {
     h('div', { class: 'card card-pad row', style: { gap: '18px', marginBottom: '20px' } },
       h('span', { class: 'avatar lg' }, initials(p)),
       h('div', {}, h('h1', { style: { fontSize: '2rem' } }, `${p.prenom} ${p.nom}`),
-        h('div', { class: 'row', style: { marginTop: '6px' } }, h('span', { class: 'badge' }, ROLE[p.role]), h('span', { class: 'muted small' }, `Membre depuis le ${dateOnly(p.created_at)}`))),
+        h('div', { class: 'row', style: { marginTop: '6px' } }, h('span', { class: 'badge' }, roleLabel(p)), h('span', { class: 'muted small' }, `Membre depuis le ${dateOnly(p.created_at)}`))),
       h('button', { class: 'btn secondary', style: { marginLeft: 'auto' }, type: 'button', onClick: async () => { await api.logout(); toast('Vous êtes déconnecté.', 'ok'); navigate('/'); } }, icon('logout'), 'Se déconnecter')),
     h('div', { class: 'stack-lg' },
       h('form', { class: 'card card-pad stack', onSubmit: (e) => { e.preventDefault(); busy(phoneBtn, async () => { await api.updatePhone(phone.value); await api.syncSession(); toast('Numéro enregistré.', 'ok'); }); } },

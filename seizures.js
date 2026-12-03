@@ -1,18 +1,19 @@
 /* Saisies : registre partagé entre le personnel de la fourrière et les comptes forces de l'ordre.
    Le personnel peut créer une saisie ; les deux peuvent la clôturer (« Récupérée »). Statistiques
    volontairement séparées des statistiques normales de la fourrière. */
-import { h, icon, badge, loading, empty, toast, busy, btn, field, confirmDialog, openModal } from '../lib/ui.js';
-import * as api from '../lib/api.js';
-import { adminLayout, pageHead } from '../lib/layout.js';
-import { dt, rel } from '../lib/format.js';
+import { h, icon, badge, loading, empty, toast, busy, btn, field, confirmDialog, openModal } from './ui.js';
+import * as api from './api.js';
+import { adminLayout, pageHead } from './layout.js';
+import { dt, rel } from './format.js';
 
-const AGENCY = { police: 'Police', gendarmerie: 'Gendarmerie' };
+const AGENCY = { gendarmerie: 'Gendarmerie', police_nationale: 'Police nationale', police_municipale: 'Police municipale' };
+const TONE = { gendarmerie: 'violet', police_nationale: 'navy', police_municipale: 'amber' };
 
 function createModal(onDone) {
   const plate = h('input', { class: 'input', id: 'sz-plate', maxlength: '16', autocomplete: 'off', placeholder: 'AB-123-CD', required: true });
   const model = h('input', { class: 'input', id: 'sz-model', maxlength: '60', autocomplete: 'off', required: true });
   const color = h('input', { class: 'input', id: 'sz-color', maxlength: '40', autocomplete: 'off', required: true });
-  const agency = h('select', { class: 'input', id: 'sz-agency' }, h('option', { value: 'police' }, 'Police'), h('option', { value: 'gendarmerie' }, 'Gendarmerie'));
+  const agency = h('select', { class: 'input', id: 'sz-agency' }, Object.entries(AGENCY).map(([k, l]) => h('option', { value: k }, l)));
   const go = btn('Enregistrer la saisie', { onClick: () => busy(go, async () => {
     if (plate.value.trim().length < 2) throw new Error('Le numéro de plaque est obligatoire.');
     if (!model.value.trim()) throw new Error('Le modèle est obligatoire.');
@@ -31,7 +32,7 @@ export default async function seizuresPage() {
   const tableBox = h('div', {}, loading());
   const addBtn = staff ? h('button', { class: 'btn', type: 'button', onClick: () => createModal(reload) }, icon('plus'), 'Enregistrer une saisie') : null;
   const head = pageHead('Saisies', staff
-    ? 'Registre des véhicules saisis par la police ou la gendarmerie.'
+    ? 'Registre des véhicules saisis par la gendarmerie, la police nationale ou la police municipale.'
     : 'Consultez les véhicules saisis et marquez-les comme récupérés une fois repris.', addBtn);
   const content = h('div', { class: 'stack-lg' }, head, statBox, tableBox);
   const el = staff ? adminLayout('saisies', content) : h('div', { class: 'container page' }, content);
@@ -40,7 +41,7 @@ export default async function seizuresPage() {
     const [rows, stats] = await Promise.all([api.seizures(), api.seizureStats()]);
     statBox.replaceChildren(...[
       ['En cours', stats.en_cours, 'amber'], ['Récupérées', stats.recuperees, 'green'],
-      ['Demandées par la police', stats.police, 'navy'], ['Demandées par la gendarmerie', stats.gendarmerie, 'violet'],
+      ['Gendarmerie', stats.gendarmerie, 'violet'], ['Police nationale', stats.police_nationale, 'navy'], ['Police municipale', stats.police_municipale, 'amber'],
       ["Aujourd'hui", stats.today, 'blue'], ['Total', stats.total, 'navy'],
     ].map(([l, n, tone]) => h('div', { class: `stat ${tone}` }, h('div', { class: 'n num' }, n), h('div', { class: 'l' }, l))));
 
@@ -48,7 +49,7 @@ export default async function seizuresPage() {
       h('thead', {}, h('tr', {}, ['Plaque', 'Modèle', 'Couleur', 'Demandée par', 'Enregistrée', 'Statut', ''].map((t) => h('th', {}, t)))),
       h('tbody', {}, rows.map((s) => h('tr', {},
         h('td', { 'data-label': 'Plaque' }, h('strong', {}, s.plate)), h('td', { 'data-label': 'Modèle' }, s.model), h('td', { 'data-label': 'Couleur' }, s.color),
-        h('td', { 'data-label': 'Demandée par' }, h('span', { class: `badge ${s.agency === 'police' ? 'navy' : 'violet'}` }, AGENCY[s.agency])),
+        h('td', { 'data-label': 'Demandée par' }, h('span', { class: `badge ${TONE[s.agency] || ''}` }, AGENCY[s.agency] || s.agency)),
         h('td', { 'data-label': 'Enregistrée' }, `${dt(s.created_at)} · ${s.created_by_name || '—'}`),
         h('td', { 'data-label': 'Statut' }, s.status === 'en_cours' ? h('span', { class: 'badge amber' }, 'En cours')
           : h('span', { class: 'badge green' }, `Récupérée${s.recovered_by_name ? ' · ' + s.recovered_by_name : ''}`)),

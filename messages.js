@@ -1,9 +1,9 @@
 /* Messagerie : un fil par demande, en temps réel (avec relève régulière si le temps réel est indisponible). */
-import { h, icon, badge, loading, empty, toast, busy, confirmDialog, btn, debounce, openModal, field } from '../lib/ui.js';
-import * as api from '../lib/api.js';
-import { plateEl } from '../lib/cards.js';
-import { rel, dt, dayLabel, timeOnly, ROLE, norm, money } from '../lib/format.js';
-import { confirmRecovered, soldModal } from '../lib/actions.js';
+import { h, icon, badge, loading, empty, toast, busy, confirmDialog, btn, debounce, openModal, field } from './ui.js';
+import * as api from './api.js';
+import { plateEl } from './cards.js';
+import { rel, dt, dayLabel, timeOnly, ROLE, norm, money } from './format.js';
+import { confirmRecovered, soldModal } from './actions.js';
 
 export default async function messagesPage(ctx) {
   const me = api.state.profile; const staff = api.isStaff(); const manager = api.isManager();
