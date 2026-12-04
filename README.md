@@ -38,7 +38,13 @@ Site web complet pour une fourrière : les visiteurs retrouvent leur véhicule e
 
 **Forces de l'ordre (gendarmerie, police nationale, police municipale)** : trois corps, deux grades. L'**administrateur crée les chefs** (*Forces de l'ordre* dans l'espace personnel : nouveau compte, ou compte déjà inscrit). Chaque **chef** ouvre **Mon équipe**, recherche par nom ou prénom un compte déjà inscrit et l'ajoute comme agent de **son** corps (il peut aussi le retirer, mais jamais un autre chef ni un autre corps). Les membres n'ont accès qu'à la page **Saisies** (plaque, modèle, couleur, corps demandeur : gendarmerie, police nationale ou police municipale), avec un bouton « Récupérée » et leurs statistiques, séparées de celles de la fourrière. Le personnel de la fourrière enregistre les saisies ; ces statistiques sont indépendantes de celles des véhicules déposés.
 
-**Partenariats** *(connecté uniquement)* : tout gérant d'entreprise peut, depuis **Partenariat**, envoyer une demande (nom de l'entreprise, activité, ce qu'il compte faire, contact RP). **Seul l'administrateur** l'accepte ou la refuse (page *Partenariats*, avec notification). Un partenaire accepté peut **demander des codes de réduction** (pourcentage, portée, montant proposé en argent RP, code souhaité). L'administrateur accepte (il peut changer le code et le montant, fixer un nombre d'utilisations et une date de fin), puis clique sur **« Paiement reçu »** quand l'argent RP a été remis : **le code n'est actif qu'à ce moment-là**. Le partenaire suit tout sur sa page et voit combien de fois son code a servi.
+**Partenariats** *(connecté uniquement)* : tout gérant d'entreprise peut, depuis **Mon partenariat**, envoyer une demande (nom de l'entreprise, activité, ce qu'il compte faire, contact RP). **Seul l'administrateur** l'accepte ou la refuse (page *Partenariats*, avec notification). À l'acceptation, l'administrateur **choisit si l'entreprise peut demander des codes de réduction** (modifiable à tout moment, partenaire par partenaire) et **une conversation s'ouvre automatiquement** entre le partenaire et lui, dans la messagerie habituelle : elle n'est visible que d'eux deux (jamais du personnel, jamais envoyée sur Discord) et seul l'administrateur peut la fermer.
+
+**Codes de réduction des partenaires** : quand ils sont autorisés, le partenaire demande un code (pourcentage, portée, montant proposé en argent RP, code souhaité). L'administrateur accepte (il peut changer le code et le montant, fixer un nombre d'utilisations et une date de fin), puis clique sur **« Paiement reçu »** quand l'argent RP a été remis : **le code n'est actif qu'à ce moment-là**. Le partenaire suit tout sur sa page et voit combien de fois son code a servi.
+
+**Page publique des partenaires** : la page **Partenaires** (visible sans compte) liste les entreprises partenaires. Chacune gère **sa propre page** depuis *Mon partenariat → Ma page publique* : nom affiché, slogan, description, logo, image de couverture, adresse, horaires, téléphone, lien (Discord, site) et case « Publier ma page ». La page n'apparaît que si le partenaire l'a publiée et si le partenariat est actif ; l'administrateur peut la masquer ou la ré-afficher.
+
+**Achat d'un véhicule et livraison** : quand un client achète un véhicule directement depuis sa conversation, **la conversation reste ouverte** pour qu'il discute avec la fourrière du lieu et de l'heure de livraison (le personnel est prévenu). Le client ne peut pas la fermer : **c'est la fourrière qui la ferme** (bouton « Livraison faite · fermer ») une fois le véhicule réellement remis en jeu. Les conversations des autres personnes intéressées par ce véhicule sont, elles, fermées automatiquement. Si le véhicule est remis en vente, la conversation de l'ancien acheteur est fermée.
 
 **Automatique** : à **7 jours** (modifiable) sans réclamation active, un véhicule passe en « En attente de mise en vente », visible **uniquement des gérants et de l'administrateur**.
 
@@ -66,6 +72,10 @@ Site web complet pour une fourrière : les visiteurs retrouvent leur véhicule e
 | Chef : ajouter / retirer les agents de son corps | Chef de corps ✅ | | | ✅ |
 | Demander un partenariat, puis des codes de réduction | ✅ (connecté) | ✅ | ✅ | ✅ |
 | Accepter / refuser partenariats et codes, confirmer le paiement RP | | | | ✅ |
+| Choisir qui peut demander des codes, masquer une page partenaire | | | | ✅ |
+| Modifier sa page publique de partenaire | ✅ (son entreprise) | | | ✅ |
+| Voir la page publique des partenaires | ✅ (sans compte) | ✅ | ✅ | ✅ |
+| Fermer la conversation d'un achat (livraison faite) | | ✅ | ✅ | ✅ |
 | Remettre en vente un véhicule déjà vendu | | | ✅ | ✅ |
 | Saisir un code promo dans une conversation | ✅ (la sienne) | ✅ | ✅ | ✅ |
 | Retirer un code promo d'une conversation | | | ✅ | ✅ |
@@ -143,7 +153,7 @@ Le fichier `.env.example` rappelle ces règles. Le site étant statique, il n'y 
 1. Créez un compte sur [github.com](https://github.com), puis **New repository** (nom au choix, ex. `fourriere`, visibilité *Public*).
 2. Sur la page du dépôt : **uploading an existing file**.
 3. Décompressez le ZIP (sur Chromebook : clic droit sur le ZIP dans *Fichiers* → **Extraire tout**), ouvrez le dossier, sélectionnez **tous les fichiers** (Ctrl + A) et glissez-les dans la page GitHub.
-   Le projet est **à plat** : il n'y a **aucun sous-dossier**, tout est directement à la racine (63 fichiers, GitHub en accepte 100 par envoi).
+   Le projet est **à plat** : il n'y a **aucun sous-dossier**, tout est directement à la racine (65 fichiers, GitHub en accepte 100 par envoi).
 4. Cliquez sur **Commit changes**.
 
 **Méthode avec Git**
@@ -175,7 +185,7 @@ git push -u origin main
 ### Mettre à jour une installation existante
 
 Pour passer à la version avec les chefs des forces de l'ordre et les partenariats :
-1. **Supabase → SQL Editor → New query** : collez le contenu de **`mise_a_jour_v2.sql`** (seulement ce fichier suffit) et cliquez sur **Run**. Vos comptes, véhicules, conversations, photos, tarifs et webhooks Discord sont **conservés**. L'ancienne « police » des saisies devient « police nationale ». Les anciens comptes « forces de l'ordre » restent actifs : l'administrateur leur attribue un corps et un grade dans *Forces de l'ordre* (bouton *Modifier*).
+1. **Supabase → SQL Editor → New query** : collez le contenu de **`mise_a_jour_v3.sql`** (seulement ce fichier suffit) et cliquez sur **Run**. Vos comptes, véhicules, conversations, photos, tarifs et webhooks Discord sont **conservés**. L'ancienne « police » des saisies devient « police nationale ». Les anciens comptes « forces de l'ordre » restent actifs : l'administrateur leur attribue un corps et un grade dans *Forces de l'ordre* (bouton *Modifier*).
    (Pour une installation neuve, utilisez `install_all.sql`, qui contient tout.)
 2. **GitHub** : remplacez les fichiers du dépôt par ceux du nouveau ZIP (même méthode qu'à l'étape 6, en acceptant d'écraser). Si votre ancien dépôt avait des dossiers `js`, `assets`, `supabase`, supprimez-les : tout est maintenant à la racine.
 3. Actualisez le site (Ctrl + F5).
@@ -216,20 +226,21 @@ api.js, router.js, ui.js,     Bibliothèque : accès Supabase, navigation, compo
 cards.js, format.js, ...
 home.js, lists.js, auth.js,   Une page = un fichier
 messages.js, seizures.js,
-forces.js (équipes), partners.js (partenariat), admin*.js (espace personnel)
+forces.js (équipes), partners.js (mon partenariat), partner-page.js (éditeur de page), partners-public.js (page publique),
+admin-partners.js et autres admin*.js (espace personnel)
 base.css, app.css             Styles
 logo*.png, favicon.png...     Images
 barlow*.woff2                 Polices (locales)
 supabase.js, chart.umd.js     Bibliothèques (locales)
 install_all.sql               ← Installation complète (étape 1)
-mise_a_jour_v2.sql            ← Mise à jour d'une base existante
+mise_a_jour_v3.sql            ← Mise à jour d'une base existante
 create_admin.sql              Création de Gabin Muller (étape 2)
 cron_recommended.sql          Tâche automatique (étape 3)
 01_...sql à 09_...sql         Les 9 fichiers qui composent install_all.sql (lecture / maintenance)
 build-sql.sh                  Régénère install_all.sql à partir des 01 à 09
 ```
 
-Les scripts SQL, dans l'ordre : `01` tables · `02` comptes, personnel, triggers · `03` véhicules, demandes, conversations, ventes, statistiques · `04` codes promo · `05` options de vente, tarif anticipé, achat direct, clôture des saisies · `06` Discord · `07` sécurité (RLS, droits) · `08` stockage et temps réel · `09` forces de l'ordre (corps et grades), saisies, partenariats, codes des partenaires.
+Les scripts SQL, dans l'ordre : `01` tables · `02` comptes, personnel, triggers · `03` véhicules, demandes, conversations, ventes, statistiques · `04` codes promo · `05` options de vente, tarif anticipé, achat direct, clôture des saisies · `06` Discord · `07` sécurité (RLS, droits) · `08` stockage et temps réel · `09` forces de l'ordre (corps et grades), saisies, partenariats, conversations partenaires, pages publiques, codes des partenaires, achat avec conversation ouverte (ce fichier remplace quelques fonctions des fichiers précédents).
 
 ---
 
@@ -239,6 +250,7 @@ Les scripts SQL, dans l'ordre : `01` tables · `02` comptes, personnel, triggers
 - **Aucune écriture directe** depuis le navigateur, hormis l'envoi d'un message : tout passe par des fonctions SQL qui vérifient le rôle. L'auteur, le rôle et l'heure d'un message, la date et l'auteur d'un véhicule, les jours et les montants sont **imposés par le serveur**.
 - **RLS activée** sur toutes les tables ; un client ne voit que ses propres conversations ; les véhicules « en attente de vente » sont invisibles hors gérants / admin.
 - **Gabin Muller** : identité réservée, création possible uniquement depuis le SQL Editor, non supprimable, non modifiable, non licenciable.
+- **Partenaires** : les conversations de partenariat sont réservées au partenaire et à l'administrateur (règles de la base, pas seulement l'affichage). Les images des pages partenaires vont dans un dossier à l'identifiant du partenariat : un partenaire ne peut écrire que dans le sien. Les pages publiques sont servies par deux fonctions qui n'exposent que les champs publiés ; les tables restent illisibles sans compte.
 - **Chefs et partenariats** : seul l'administrateur crée un chef ; un chef ne peut agir que sur les agents de son propre corps (contrôlé côté serveur, pas seulement dans l'affichage). Les demandes de partenariat et de codes ne sont lisibles que par leur auteur et par l'administrateur ; un code accordé reste **inactif jusqu'à la confirmation du paiement** et un gérant ne peut ni l'activer avant ni le supprimer.
 - **Forces de l'ordre** : rôle distinct, qui n'est pas considéré comme du personnel : aucune lecture des véhicules, conversations, personnel ni statistiques de la fourrière (règles RLS + contrôles dans chaque fonction). **Achat direct** : le prix n'est jamais fourni par le navigateur ; un client ne peut acheter que depuis sa propre conversation.
 - **Codes promo** : les tables de codes ne sont lisibles par personne depuis le navigateur (accès uniquement par des fonctions vérifiant le rôle). Un client ne peut ni créer un code, ni modifier sa réduction, ni appliquer un code sur la conversation d'un autre. Anti-devinette : 8 essais ratés en 10 minutes bloquent la saisie. Un code abandonné (conversation fermée sans récupération ni vente) est rendu disponible.

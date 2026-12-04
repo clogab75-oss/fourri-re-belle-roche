@@ -189,7 +189,24 @@ export const requestPartnerCode = (o) => rpc('request_partner_code', { p_partner
 export const cancelCodeRequest = (id) => rpc('cancel_code_request', { p_id: id });
 export const allPartnerships = () => q(sb.from('partnerships').select('*').order('created_at', { ascending: false }).limit(500));
 export const allCodeRequests = () => q(sb.from('partner_code_requests').select('*').order('created_at', { ascending: false }).limit(500));
-export const decidePartnership = (id, accept, note) => rpc('admin_decide_partnership', { p_id: id, p_accept: accept, p_note: note || null });
+export const decidePartnership = (id, accept, note, allowCodes) => rpc('admin_decide_partnership', { p_id: id, p_accept: accept, p_note: note || null, p_allow_codes: !!allowCodes });
+export const setPartnerCodes = (id, allow) => rpc('admin_set_partner_codes', { p_id: id, p_allow: !!allow });
+export const openPartnerConversation = (id) => rpc('open_partner_conversation', { p_partnership_id: id });
+/* Pages publiques des partenaires */
+export const publicPartners = () => rpc('list_public_partners');
+export const publicPartner = async (id) => (await rpc('get_public_partner', { p_id: id }))[0] || null;
+export const partnerPages = () => q(sb.from('partner_pages').select('*'));
+export const savePartnerPage = (id, o) => rpc('save_partner_page', { p_partnership_id: id, p_display_name: o.displayName, p_tagline: o.tagline || null, p_description: o.description || null, p_address: o.address || null, p_phone: o.phone || null, p_hours: o.hours || null, p_discord_url: o.discord || null, p_logo_path: o.logo || null, p_cover_path: o.cover || null, p_published: !!o.published });
+export const hidePartnerPage = (id, hidden) => rpc('admin_set_partner_page_hidden', { p_partnership_id: id, p_hidden: !!hidden });
+const PARTNER_BUCKET = () => cfg.PARTNER_BUCKET || 'partner-images';
+export const partnerImageUrl = (path) => (path ? `${cfg.SUPABASE_URL}/storage/v1/object/public/${PARTNER_BUCKET()}/${path}` : null);
+export async function uploadPartnerImage(partnershipId, blob) {
+  const path = `${partnershipId}/${crypto.randomUUID()}.jpg`;
+  const { error } = await sb.storage.from(PARTNER_BUCKET()).upload(path, blob, { contentType: 'image/jpeg', upsert: false, cacheControl: '31536000' });
+  if (error) throw new Error("L'envoi de l'image a échoué : " + error.message);
+  return path;
+}
+export async function removePartnerImages(paths) { const list = (paths || []).filter(Boolean); if (list.length) await sb.storage.from(PARTNER_BUCKET()).remove(list).catch(() => {}); }
 export const endPartnership = (id, note) => rpc('admin_end_partnership', { p_id: id, p_note: note || null });
 export const acceptCodeRequest = (id, o) => rpc('admin_accept_code_request', { p_id: id, p_code: o.code || null, p_final_amount: o.amount ?? null, p_max_uses: o.maxUses ?? null, p_expires_at: o.expiresAt || null, p_once_per_client: o.once !== false, p_note: o.note || null });
 export const confirmCodePayment = (id) => rpc('admin_confirm_code_payment', { p_id: id });

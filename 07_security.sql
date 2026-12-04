@@ -72,6 +72,7 @@ drop policy if exists claims_select on public.claims;
 create policy claims_select on public.claims for select to authenticated
   using (client_id = (select auth.uid()) or private.is_staff());
 
+-- NB : les règles des conversations et des messages sont redéfinies dans le fichier 9 (conversations de partenariat).
 drop policy if exists conversations_select on public.conversations;
 create policy conversations_select on public.conversations for select to authenticated
   using (client_id = (select auth.uid()) or private.is_staff());

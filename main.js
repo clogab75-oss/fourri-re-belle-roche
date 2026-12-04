@@ -35,6 +35,9 @@ add('/admin/historique', 'manager', P('admin-settings', 'history'));
 add('/admin/discord', 'manager', P('admin-settings', 'discord'));
 add('/saisies', 'saisies', P('seizures'));
 add('/partenariat', 'auth', P('partners'));
+add('/partenariat/page/:id', 'auth', P('partner-page'));
+add('/partenaires', 'public', P('partners-public'));
+add('/partenaires/:id', 'public', P('partners-public'));
 add('/equipe', 'chief', P('forces', 'teamPage'));
 add('/admin/forces', 'admin', P('forces', 'adminForcesPage'));
 add('/admin/partenariats', 'admin', P('admin-partners'));
@@ -67,7 +70,8 @@ function renderHeader() {
   if (logged && !isPolice()) links.push(['/messages', 'Messages', 'messages']);
   if (isPolice() && !isStaff()) links.push(['/saisies', 'Saisies']);
   if (isForceChief()) links.push(['/equipe', 'Mon équipe']);
-  if (logged) links.push(['/partenariat', 'Partenariat']);
+  links.push(['/partenaires', 'Partenaires']);
+  if (logged) links.push(['/partenariat', 'Mon partenariat']);
   if (isStaff()) links.push(['/admin', 'Espace personnel']);
   const nav = h('nav', { class: `main-nav${navOpen ? ' open' : ''}`, id: 'main-nav', 'aria-label': 'Navigation principale' },
     links.map(([href, label, badge]) => h('a', { href: '#' + href, 'aria-current': isActive(href) ? 'page' : null, onClick: () => { navOpen = false; nav.classList.remove('open'); } },

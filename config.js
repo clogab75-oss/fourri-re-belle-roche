@@ -21,5 +21,6 @@ window.BELLE_ROCHE_CONFIG = {
   DISCORD_INVITE: 'https://discord.gg/3bJfngda2G',
 
   // Nom du bucket de photos (créé par le script SQL 06)
-  PHOTO_BUCKET: 'vehicle-photos'
+  PHOTO_BUCKET: 'vehicle-photos',
+  PARTNER_BUCKET: 'partner-images'
 };

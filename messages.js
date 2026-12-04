@@ -20,11 +20,12 @@ export default async function messagesPage(ctx) {
   chat.append(h('div', { class: 'chat-list' }, h('div', { class: 'top' }, search, chips), items), thread);
 
   const vOf = (c) => vmap.get(c.vehicle_id);
-  const label = (c) => { const v = vOf(c); return v ? (c.type === 'claim' || staff ? `${v.plate} · ${v.model}` : v.model) : 'Véhicule indisponible'; };
+  const TYPE = { claim: ['Récupération', ''], vente: ['Achat', 'green'], partenariat: ['Partenariat', 'violet'] };
+  const label = (c) => { if (c.type === 'partenariat') return c.title || 'Partenariat'; const v = vOf(c); return v ? (c.type === 'claim' || staff ? `${v.plate} · ${v.model}` : v.model) : 'Véhicule indisponible'; };
 
   async function loadList() {
     convs = await api.conversations();
-    const ids = [...new Set(convs.map((c) => c.vehicle_id))];
+    const ids = [...new Set(convs.map((c) => c.vehicle_id).filter(Boolean))];
     (await api.vehiclesByIds(ids)).forEach((v) => vmap.set(v.id, v));
   }
   function paintList() {
@@ -38,7 +39,7 @@ export default async function messagesPage(ctx) {
         h('div', { class: 'grow' },
           h('div', { class: 'l1' }, h('span', { class: 'nm' }, staff ? c.client_name : label(c)), h('span', { class: 'tm' }, rel(c.last_message_at))),
           h('span', { class: 'pv' }, staff ? label(c) : (c.last_message_preview || '')),
-          h('div', { class: 'l3' }, h('span', { class: `badge plain ${c.type === 'claim' ? '' : 'green'}` }, c.type === 'claim' ? 'Récupération' : 'Achat'),
+          h('div', { class: 'l3' }, h('span', { class: `badge plain ${(TYPE[c.type] || TYPE.vente)[1]}` }, (TYPE[c.type] || TYPE.vente)[0]),
             c.status === 'fermee' ? h('span', { class: 'badge plain gray' }, 'Fermée') : null, c.status === 'ouverte' && c.discount_percent ? h('span', { class: 'badge plain amber' }, `−${c.discount_percent} %`) : null, n ? h('span', { class: 'count-pill' }, n) : null)));
     }) : [empty(convs.length ? 'Aucune conversation ici' : 'Aucune conversation', convs.length ? 'Changez de filtre.' : (staff ? 'Elles apparaîtront quand un client fera une demande.' : "Cliquez sur « C'est ma voiture » depuis la liste des véhicules pour contacter l'équipe."))]));
   }
@@ -50,6 +51,15 @@ export default async function messagesPage(ctx) {
   const head = h('div', { class: 'thread-head' });
   const promo = h('div', {});
   const buyBox = h('div', {});
+  const info = h('div', {});
+  function paintInfo() {
+    const v = vOf(conv);
+    const purchased = conv.type === 'vente' && conv.status === 'ouverte' && !!v && v.status === 'vendue';
+    if (!purchased) { info.replaceChildren(); return; }
+    info.replaceChildren(h('div', { class: 'banner', style: { margin: '10px 14px 0' } }, icon('check'), h('div', {}, staff
+      ? h('span', {}, h('strong', {}, 'Achat confirmé. '), `Organisez la livraison avec ${conv.client_name}, puis fermez la conversation une fois le véhicule remis en jeu.`)
+      : h('span', {}, h('strong', {}, 'Achat confirmé. '), 'Discutez ici de la livraison. La fourrière fermera la conversation une fois le véhicule remis en jeu.'))));
+  }
   const foot = h('div', {});
   const composerBox = h('div', { class: 'composer' }, ta, sendBtn);
   const closedNote = h('div', { class: 'closed-note' });
@@ -125,25 +135,27 @@ export default async function messagesPage(ctx) {
   }
   function paintHead() {
     const v = vOf(conv);
+    const purchased = conv.type === 'vente' && !!v && v.status === 'vendue';
+    const canClose = conv.type === 'partenariat' ? api.isAdmin() : (purchased ? staff : true);
     const canCode = conv.status === 'ouverte' && !conv.discount_redemption_id && v && (conv.type === 'claim' ? ['en_fourriere', 'reclamee'].includes(v.status) : v.status === 'a_vendre');
     ta.placeholder = canCode ? 'Message… (ou /code MONCODE)' : 'Écrivez votre message…';
     head.replaceChildren(
       h('button', { class: 'btn-icon back', type: 'button', 'aria-label': 'Retour à la liste', onClick: () => select(null) }, icon('left')),
       v && v.photos && v.photos[0] ? h('img', { class: 'thumb', src: api.photoUrl(v.photos[0].path), alt: '' }) : null,
       h('div', { class: 'grow' },
-        h('div', { class: 'row', style: { gap: '8px' } }, v && (conv.type === 'claim' || staff) ? plateEl(v.plate, 'sm') : null, h('strong', {}, v ? v.model : 'Véhicule indisponible'),
+        h('div', { class: 'row', style: { gap: '8px' } }, v && (conv.type === 'claim' || staff) ? plateEl(v.plate, 'sm') : null, h('strong', {}, conv.type === 'partenariat' ? (conv.title || 'Partenariat') : (v ? v.model : 'Véhicule indisponible')),
           h('span', { class: `badge plain ${conv.status === 'ouverte' ? 'green' : 'gray'}` }, conv.status === 'ouverte' ? 'Ouverte' : 'Fermée')),
-        h('div', { class: 'small muted' }, `${conv.type === 'claim' ? 'Demande de récupération' : 'Intérêt pour l\'achat'}${staff ? ' · ' + conv.client_name : ''} · ouverte ${rel(conv.created_at)}`)),
+        h('div', { class: 'small muted' }, `${conv.type === 'partenariat' ? 'Partenariat · échange avec l\'administrateur' : (conv.type === 'claim' ? 'Demande de récupération' : (purchased ? 'Achat confirmé · livraison' : 'Intérêt pour l\'achat'))}${staff ? ' · ' + conv.client_name : ''} · ouverte ${rel(conv.created_at)}`)),
       h('div', { class: 'row', style: { gap: '6px' } },
         staff && v ? h('a', { class: 'btn secondary sm', href: '#/admin/vehicules/' + conv.vehicle_id }, 'Fiche') : null,
         conv.status === 'ouverte' && staff && conv.type === 'claim' && v && v.status === 'reclamee' ? btn('Récupéré', { sm: true, ic: 'check', onClick: async () => { if (await confirmRecovered(v, conv.claim_id, conv.client_name, conv.discount_percent)) await refreshAll(); } }) : null,
         conv.status === 'ouverte' && manager && conv.type === 'vente' && v && v.status === 'a_vendre' ? btn('Vendu', { sm: true, ic: 'check', onClick: () => soldModal(v, [conv], refreshAll) }) : null,
         canCode ? btn('Code promo', { sm: true, kind: 'secondary', ic: 'ticket', onClick: openCodeModal }) : null,
-        conv.status === 'ouverte' ? btn('Fermer', { sm: true, kind: 'secondary', onClick: async () => {
-          if (await confirmDialog({ title: 'Fermer la conversation ?', message: 'Elle sera conservée et consultable, mais plus personne ne pourra écrire.', confirmLabel: 'Fermer' })) {
+        conv.status === 'ouverte' && canClose ? btn(purchased ? 'Livraison faite · fermer' : 'Fermer', { sm: true, kind: 'secondary', onClick: async () => {
+          if (await confirmDialog({ title: 'Fermer la conversation ?', message: purchased ? 'À faire une fois le véhicule remis en jeu à l\'acheteur. La conversation sera conservée et consultable, mais plus personne ne pourra écrire.' : 'Elle sera conservée et consultable, mais plus personne ne pourra écrire.', confirmLabel: 'Fermer' })) {
             try { await api.closeConversation(conv.id); toast('Conversation fermée.', 'ok'); await refreshAll(); } catch (e) { toast(e.message, 'error'); }
           } } }) : null,
-        manager ? btn('', { sm: true, kind: 'secondary', ic: 'trash', title: 'Supprimer définitivement', onClick: async () => {
+        (conv.type === 'partenariat' ? api.isAdmin() : manager) ? btn('', { sm: true, kind: 'secondary', ic: 'trash', title: 'Supprimer définitivement', onClick: async () => {
           if (await confirmDialog({ title: 'Supprimer définitivement ?', message: 'La conversation et tous ses messages seront effacés. Cette action est irréversible.', confirmLabel: 'Supprimer', danger: true })) {
             try { await api.deleteConversation(conv.id); toast('Conversation supprimée.', 'ok'); selected = null; conv = null; history.pushState(null, '', '#/messages'); await refreshAll(); } catch (e) { toast(e.message, 'error'); }
           } } }) : null));
@@ -173,10 +185,10 @@ export default async function messagesPage(ctx) {
     if (!selected) return;
     conv = convs.find((c) => c.id === selected) || await api.conversation(selected);
     if (!conv) { thread.replaceChildren(h('div', { class: 'chat-empty' }, h('div', {}, h('h3', {}, 'Conversation introuvable'), h('p', { class: 'muted' }, 'Elle a peut-être été supprimée.')))); return; }
-    if (!vmap.has(conv.vehicle_id)) (await api.vehiclesByIds([conv.vehicle_id])).forEach((v) => vmap.set(v.id, v));
+    if (conv.vehicle_id && !vmap.has(conv.vehicle_id)) (await api.vehiclesByIds([conv.vehicle_id])).forEach((v) => vmap.set(v.id, v));
     msgs = await api.messages(selected);
-    if (!thread.contains(msgsBox)) { thread.replaceChildren(head, promo, buyBox, msgsBox, foot); lastSig = ''; firstPaint = true; }
-    paintHead(); paintPromo(); await paintBuy(); paintMsgs(force);
+    if (!thread.contains(msgsBox)) { thread.replaceChildren(head, promo, info, buyBox, msgsBox, foot); lastSig = ''; firstPaint = true; }
+    paintHead(); paintPromo(); paintInfo(); await paintBuy(); paintMsgs(force);
     if (msgs.some((m) => m.sender_id !== me.id && m.kind === 'text')) markReadSoon();
   }
   function select(id) {

@@ -503,6 +503,7 @@ create trigger discord_log_trg after insert on public.activity_logs
   for each row execute function private.discord_on_log();
 
 -- Chaque message d'une conversation alimente le salon du personnel
+-- NB : cette fonction est redéfinie dans le fichier 9 (les conversations de partenariat ne sont pas envoyées sur Discord).
 create or replace function private.discord_on_message() returns trigger
 language plpgsql security definer set search_path = public, private as $$
 declare v_c public.conversations; v_v public.vehicles; v_client boolean; v_role text;

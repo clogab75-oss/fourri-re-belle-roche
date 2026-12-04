@@ -50,9 +50,11 @@ export default async function partnersPage() {
     h('div', { class: 'page-head' }, h('div', {}, h('h1', { style: { fontSize: 'clamp(1.8rem,4vw,2.4rem)' } }, 'Partenariat'), h('p', {}, 'Faites de votre entreprise une partenaire de la fourrière.'))),
     form, root));
 
+  let pagesBy = {};
   async function load() {
-    const [ps, reqs, uses] = await Promise.all([api.myPartnerships(), api.myCodeRequests(), api.myCodeUses().catch(() => [])]);
+    const [ps, reqs, uses, pages] = await Promise.all([api.myPartnerships(), api.myCodeRequests(), api.myCodeUses().catch(() => []), api.partnerPages().catch(() => [])]);
     const usesBy = Object.fromEntries(uses.map((u) => [u.request_id, u]));
+    pagesBy = Object.fromEntries(pages.map((g) => [g.partnership_id, g]));
     root.replaceChildren(ps.length ? h('section', { class: 'stack' }, h('h2', {}, 'Mes entreprises'), ...ps.map((p) => card(p, reqs.filter((r) => r.partnership_id === p.id), usesBy)))
       : empty('Aucune demande pour le moment', 'Remplissez le formulaire ci-dessus pour proposer un partenariat.'));
   }
@@ -65,10 +67,20 @@ export default async function partnersPage() {
       p.admin_note ? h('div', { class: 'banner' }, icon('alert'), h('div', {}, h('strong', {}, 'Message de l\'administrateur : '), p.admin_note)) : null,
       h('div', { class: 'row', style: { gap: '8px' } },
         p.status === 'en_attente' ? btn('Annuler la demande', { kind: 'secondary', sm: true, onClick: async () => { if (await confirmDialog({ title: 'Annuler cette demande ?', message: p.company_name, confirmLabel: 'Annuler la demande', danger: true })) { try { await api.cancelPartnership(p.id); toast('Demande annulée.', 'ok'); await load(); } catch (e) { toast(e.message, 'error'); } } } }) : null,
-        accepted ? btn('Demander un code de réduction', { ic: 'ticket', sm: true, onClick: () => codeRequestModal(p, load) }) : null),
+        accepted ? h('a', { class: 'btn secondary sm', href: '#/partenariat/page/' + p.id }, icon('image'), 'Ma page publique') : null,
+        accepted ? btn('Discuter avec l\'administrateur', { sm: true, kind: 'secondary', ic: 'message', onClick: async () => { try { const cid = await api.openPartnerConversation(p.id); location.hash = '#/messages/' + cid; } catch (e) { toast(e.message, 'error'); } } }) : null,
+        accepted && p.codes_allowed ? btn('Demander un code de réduction', { ic: 'ticket', sm: true, onClick: () => codeRequestModal(p, load) }) : null),
+      accepted ? pageStatus(pagesBy[p.id]) : null,
+      accepted && !p.codes_allowed ? h('p', { class: 'muted small' }, 'Les codes de réduction ne sont pas activés pour votre entreprise pour le moment. Si vous en souhaitez, demandez-le à l\'administrateur dans la conversation.') : null,
       reqs.length ? h('div', { class: 'stack' }, h('h4', {}, 'Mes codes de réduction'), h('div', { class: 'table-wrap' }, h('table', { class: 'table stackable' },
         h('thead', {}, h('tr', {}, ['Code', 'Réduction', 'Montant RP', 'Statut', 'Utilisations', ''].map((t) => h('th', {}, t)))),
         h('tbody', {}, reqs.map((r) => reqRow(r, usesBy[r.id])))))) : null);
+  }
+
+  function pageStatus(g) {
+    const state = !g ? ['Non publiée', 'gray'] : g.hidden_by_admin ? ['Masquée par l\'administrateur', 'red'] : g.published ? ['Publiée', 'green'] : ['Non publiée', 'gray'];
+    return h('div', { class: 'row', style: { gap: '8px' } }, h('span', { class: 'muted small' }, 'Page publique :'), tag(state),
+      g && g.published && !g.hidden_by_admin ? h('a', { href: '#/partenaires/' + g.partnership_id, class: 'small' }, 'Voir la page') : null);
   }
 
   function reqRow(r, u) {

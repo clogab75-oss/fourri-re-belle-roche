@@ -350,3 +350,27 @@ main#view:focus { outline: none; }
 /* ---------- Promotion affichée sur une annonce ---------- */
 .meter.promo .lbl { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .meter.promo .amt .strike { color: #9fb3c4; font-size: 1.1rem; margin-right: 4px; }
+
+/* ---------- Partenaires : page publique et éditeur ---------- */
+.pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+.pcard { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-1); overflow: hidden; color: inherit; text-decoration: none; transition: transform .15s ease, box-shadow .15s ease; }
+.pcard:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); }
+.pcard:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+.pcover { height: 110px; background: linear-gradient(135deg, var(--navy-800), var(--blue-600)); background-size: cover; background-position: center; }
+.pcover.big { height: clamp(140px, 24vw, 240px); }
+.pbody { display: flex; gap: 14px; padding: 0 16px 18px; align-items: flex-start; margin-top: -26px; }
+.pbody h3 { margin-top: 30px; font-size: 1.08rem; }
+.pbody .badge { margin-top: 6px; }
+.pbody p { margin-top: 8px; font-size: .92rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.plogo { width: 56px; height: 56px; border-radius: 14px; object-fit: cover; background: var(--surface); border: 3px solid var(--surface); box-shadow: var(--shadow-1); flex: none; }
+.plogo.sm { width: 56px; height: 56px; }
+.plogo.lg { width: 88px; height: 88px; border-radius: 20px; }
+.plogo.ph { display: inline-flex; align-items: center; justify-content: center; background: var(--amber-500); color: var(--navy-900); font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; }
+.plogo.lg.ph { font-size: 2.2rem; }
+.phero { overflow: hidden; }
+.phead { display: flex; gap: 18px; padding: 0 22px 22px; margin-top: -36px; align-items: flex-end; flex-wrap: wrap; }
+.phead .grow { min-width: 220px; padding-top: 40px; }
+.pgrid2 { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 800px) { .pgrid2 { grid-template-columns: minmax(0, 1fr); } }
+.pimg-prev { width: 100%; height: 130px; border-radius: var(--radius); border: 1px dashed var(--line-strong); background: var(--bg) center / cover no-repeat; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: .9rem; }
+.pimg-prev.round { width: 130px; border-radius: 28px; }

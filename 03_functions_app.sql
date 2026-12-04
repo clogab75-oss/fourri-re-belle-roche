@@ -553,78 +553,12 @@ begin
   return v_conv;
 end $$;
 
-create or replace function public.close_conversation(p_conversation_id uuid) returns void
-language plpgsql security definer set search_path = public, private as $$
-declare v_uid uuid := private.require_login(); v_c public.conversations; v_name text := private.display_name(v_uid); v_plate text;
-begin
-  select * into v_c from public.conversations where id = p_conversation_id;
-  if not found then raise exception 'Conversation introuvable.'; end if;
-  if v_c.client_id is distinct from v_uid and not private.is_staff() then
-    raise exception 'Vous ne pouvez pas fermer cette conversation.' using errcode = '42501';
-  end if;
-  if v_c.status = 'fermee' then return; end if;
-  perform private.close_conv(p_conversation_id, v_uid, format('Conversation fermée par %s.', v_name));
-  select plate into v_plate from public.vehicles where id = v_c.vehicle_id;
-  perform private.log_action('conversation.close', 'conversation', p_conversation_id, v_c.vehicle_id,
-    format('%s a fermé la conversation de %s (%s)', v_name, v_c.client_name, v_plate));
-end $$;
-
-create or replace function public.delete_conversation(p_conversation_id uuid) returns void
-language plpgsql security definer set search_path = public, private as $$
-declare v_uid uuid := private.require_manager(); v_c public.conversations; v_plate text;
-begin
-  select * into v_c from public.conversations where id = p_conversation_id;
-  if not found then raise exception 'Conversation introuvable.'; end if;
-  perform private.close_conv(p_conversation_id, v_uid, null);  -- remet le véhicule en fourrière si besoin
-  select plate into v_plate from public.vehicles where id = v_c.vehicle_id;
-  perform private.log_action('conversation.delete', 'conversation', p_conversation_id, v_c.vehicle_id,
-    format('%s a supprimé définitivement la conversation de %s (%s)', private.display_name(v_uid), v_c.client_name, v_plate));
-  delete from public.conversations where id = p_conversation_id;
-end $$;
-
-create or replace function public.mark_conversation_read(p_conversation_id uuid) returns void
-language plpgsql security definer set search_path = public, private as $$
-declare v_uid uuid := private.require_login(); v_c public.conversations;
-begin
-  select * into v_c from public.conversations where id = p_conversation_id;
-  if not found then return; end if;
-  if v_c.client_id is distinct from v_uid and not private.is_staff() then return; end if;
-  insert into public.conversation_participants (conversation_id, user_id, participant_role, last_read_at)
-  values (p_conversation_id, v_uid, case when v_uid = v_c.client_id then 'client' else 'staff' end, now())
-  on conflict (conversation_id, user_id) do update set last_read_at = now();
-  update public.notifications set read_at = now()
-   where user_id = v_uid and conversation_id = p_conversation_id and read_at is null;
-end $$;
-
 create or replace function public.mark_notifications_read(p_ids uuid[] default null) returns void
 language plpgsql security definer set search_path = public, private as $$
 declare v_uid uuid := private.require_login();
 begin
   update public.notifications set read_at = now()
    where user_id = v_uid and read_at is null and (p_ids is null or id = any (p_ids));
-end $$;
-
-create or replace function public.get_unread_summary() returns jsonb
-language plpgsql stable security definer set search_path = public, private as $$
-declare v_uid uuid := auth.uid(); v_staff boolean; v_conv jsonb; v_total integer; v_notif integer;
-begin
-  if v_uid is null then
-    return jsonb_build_object('conversations', '{}'::jsonb, 'messages', 0, 'notifications', 0);
-  end if;
-  v_staff := private.is_staff();
-  select coalesce(jsonb_object_agg(t.cid::text, t.n), '{}'::jsonb), coalesce(sum(t.n), 0)
-    into v_conv, v_total
-    from (
-      select c.id as cid, count(*) as n
-        from public.conversations c
-        join public.messages m on m.conversation_id = c.id and m.kind = 'text' and m.sender_id is distinct from v_uid
-        left join public.conversation_participants cp on cp.conversation_id = c.id and cp.user_id = v_uid
-       where c.status = 'ouverte' and (c.client_id = v_uid or v_staff)
-         and m.created_at > coalesce(cp.last_read_at, '-infinity'::timestamptz)
-       group by c.id
-    ) t;
-  select count(*) into v_notif from public.notifications where user_id = v_uid and read_at is null;
-  return jsonb_build_object('conversations', v_conv, 'messages', v_total, 'notifications', v_notif);
 end $$;
 
 -- ---------------------------------------------------------------------

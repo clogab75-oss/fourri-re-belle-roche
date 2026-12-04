@@ -368,6 +368,7 @@ drop trigger if exists messages_before_insert_trg on public.messages;
 create trigger messages_before_insert_trg before insert on public.messages
   for each row execute function private.messages_before_insert();
 
+-- NB : cette fonction est redéfinie dans le fichier 9 (conversations de partenariat).
 create or replace function private.messages_after_insert() returns trigger
 language plpgsql security definer set search_path = public, private as $$
 declare

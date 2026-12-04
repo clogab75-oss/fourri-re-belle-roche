@@ -18,6 +18,20 @@ function noteModal({ title, message, confirmLabel, danger, onConfirm }) {
   const m = openModal({ title, body: h('div', { class: 'stack' }, message ? h('p', {}, message) : null, field('Message', note)), actions: [btn('Annuler', { kind: 'secondary', onClick: () => m.close() }), go] });
 }
 
+/* Acceptation d'un partenariat : l'administrateur choisit si l'entreprise peut demander des codes de réduction. */
+function acceptPartnershipModal(p, onDone) {
+  const allow = h('input', { id: 'ap-allow', type: 'checkbox' });
+  const note = h('textarea', { class: 'input', id: 'ap-note', rows: '3', maxlength: '500', placeholder: 'Message pour le partenaire (facultatif)' });
+  const go = btn('Accepter le partenariat', { onClick: () => busy(go, async () => {
+    await api.decidePartnership(p.id, true, note.value.trim(), allow.checked);
+    toast('Partenariat accepté. Une conversation est ouverte avec le partenaire.', 'ok'); m.close(); onDone();
+  }) });
+  const m = openModal({ title: `Accepter « ${p.company_name} » ?`, body: h('div', { class: 'stack' },
+    h('p', {}, 'Une conversation s\'ouvre automatiquement entre vous et le partenaire, et il pourra créer sa page publique.'),
+    h('label', { class: 'check' }, allow, h('span', {}, h('strong', {}, 'Autoriser les demandes de codes de réduction'), h('span', { class: 'muted' }, ' — modifiable plus tard.'))),
+    field('Message', note)), actions: [btn('Annuler', { kind: 'secondary', onClick: () => m.close() }), go] });
+}
+
 function acceptCodeModal(r, company, onDone) {
   const code = h('input', { class: 'input code-input', id: 'ac-code', maxlength: '24', autocomplete: 'off', spellcheck: 'false', value: r.wanted_code || '', placeholder: 'Ex. GARAGE20' });
   const amount = h('input', { class: 'input', id: 'ac-amount', type: 'number', min: '0', step: '1', value: String(r.proposed_amount) });
@@ -49,7 +63,8 @@ export default async function adminPartnersPage() {
   const section = (title, sub, ...kids) => h('section', { class: 'stack' }, h('h2', {}, title), sub ? h('p', { class: 'muted' }, sub) : null, ...kids);
 
   async function load() {
-    const [ps, reqs] = await Promise.all([api.allPartnerships(), api.allCodeRequests()]);
+    const [ps, reqs, pages] = await Promise.all([api.allPartnerships(), api.allCodeRequests(), api.partnerPages().catch(() => [])]);
+    const pageBy = Object.fromEntries(pages.map((g) => [g.partnership_id, g]));
     const byId = Object.fromEntries(ps.map((p) => [p.id, p]));
     const name = (r) => byId[r.partnership_id]?.company_name || '—';
     const pending = ps.filter((p) => p.status === 'en_attente');
@@ -61,7 +76,7 @@ export default async function adminPartnersPage() {
       .sort((a, b) => new Date(b.t) - new Date(a.t)).slice(0, 40);
 
     const refusePartnership = (p) => noteModal({ title: `Refuser « ${p.company_name} » ?`, message: 'La personne sera notifiée.', confirmLabel: 'Refuser', danger: true, onConfirm: async (n) => { await api.decidePartnership(p.id, false, n); toast('Demande refusée.', 'ok'); await load(); } });
-    const acceptPartnership = (p) => noteModal({ title: `Accepter « ${p.company_name} » ?`, message: 'Cette entreprise pourra ensuite demander des codes de réduction.', confirmLabel: 'Accepter', onConfirm: async (n) => { await api.decidePartnership(p.id, true, n); toast('Partenariat accepté.', 'ok'); await load(); } });
+    const acceptPartnership = (p) => acceptPartnershipModal(p, load);
 
     box.replaceChildren(
       section(`Demandes de partenariat (${pending.length})`, null, pending.length ? h('div', { class: 'stack' }, pending.map((p) => h('article', { class: 'card card-pad stack' },
@@ -84,13 +99,20 @@ export default async function adminPartnersPage() {
               btn(r.status === 'acceptee' ? 'Annuler' : 'Refuser', { sm: true, kind: 'danger', onClick: () => noteModal({ title: r.status === 'acceptee' ? 'Annuler cette demande ?' : 'Refuser cette demande ?', message: r.status === 'acceptee' ? 'Le code non activé sera supprimé.' : null, confirmLabel: r.status === 'acceptee' ? 'Annuler la demande' : 'Refuser', danger: true, onConfirm: async (n) => { await api.refuseCodeRequest(r.id, n); toast('Demande refusée.', 'ok'); await load(); } }) })))))))))
           : empty('Aucun code à traiter', 'Les demandes des partenaires apparaîtront ici.')),
 
-      section(`Partenaires actifs (${active.length})`, null, active.length ? h('section', { class: 'card' }, h('div', { class: 'table-wrap' }, h('table', { class: 'table stackable' },
-        h('thead', {}, h('tr', {}, ['Entreprise', 'Gérant', 'Activité', 'Depuis', 'Codes actifs', ''].map((t) => h('th', {}, t)))),
-        h('tbody', {}, active.map((p) => h('tr', {},
-          h('td', { 'data-label': 'Entreprise' }, h('strong', {}, p.company_name)), h('td', { 'data-label': 'Gérant' }, p.applicant_name, p.contact_rp ? h('div', { class: 'muted small' }, p.contact_rp) : null),
-          h('td', { 'data-label': 'Activité' }, p.activity), h('td', { 'data-label': 'Depuis' }, dateOnly(p.decided_at)),
-          h('td', { 'data-label': 'Codes actifs' }, reqs.filter((r) => r.partnership_id === p.id && r.status === 'payee').map((r) => r.code).join(', ') || '—'),
-          h('td', { class: 'actions', 'data-label': '' }, btn('Mettre fin', { sm: true, kind: 'danger', onClick: () => noteModal({ title: `Mettre fin au partenariat « ${p.company_name} » ?`, message: 'Ses codes de réduction seront désactivés et ses demandes en cours annulées.', confirmLabel: 'Mettre fin', danger: true, onConfirm: async (n) => { await api.endPartnership(p.id, n); toast('Partenariat terminé.', 'ok'); await load(); } }) }))))))))
+      section(`Partenaires actifs (${active.length})`, 'Pour chaque partenaire : autorisez ou non les codes de réduction, discutez avec lui, ou masquez sa page publique.', active.length ? h('section', { class: 'card' }, h('div', { class: 'table-wrap' }, h('table', { class: 'table stackable' },
+        h('thead', {}, h('tr', {}, ['Entreprise', 'Gérant', 'Depuis', 'Codes', 'Page publique', ''].map((t) => h('th', {}, t)))),
+        h('tbody', {}, active.map((p) => { const g = pageBy[p.id]; const codes = reqs.filter((r) => r.partnership_id === p.id && r.status === 'payee').map((r) => r.code);
+          return h('tr', {},
+          h('td', { 'data-label': 'Entreprise' }, h('strong', {}, p.company_name), h('div', { class: 'muted small' }, p.activity)),
+          h('td', { 'data-label': 'Gérant' }, p.applicant_name, p.contact_rp ? h('div', { class: 'muted small' }, p.contact_rp) : null),
+          h('td', { 'data-label': 'Depuis' }, dateOnly(p.decided_at)),
+          h('td', { 'data-label': 'Codes' }, tag(p.codes_allowed ? ['Autorisés', 'green'] : ['Non autorisés', 'gray']), codes.length ? h('div', { class: 'muted small' }, 'Actifs : ' + codes.join(', ')) : null),
+          h('td', { 'data-label': 'Page publique' }, !g ? tag(['Aucune', 'gray']) : g.hidden_by_admin ? tag(['Masquée', 'red']) : g.published ? h('a', { href: '#/partenaires/' + p.id }, tag(['Publiée', 'green'])) : tag(['Non publiée', 'gray'])),
+          h('td', { class: 'actions', 'data-label': '' }, h('div', { class: 'row', style: { justifyContent: 'flex-end', gap: '6px', flexWrap: 'wrap' } },
+            btn('Conversation', { sm: true, kind: 'secondary', ic: 'message', onClick: async () => { try { const cid = await api.openPartnerConversation(p.id); location.hash = '#/messages/' + cid; } catch (e) { toast(e.message, 'error'); } } }),
+            btn(p.codes_allowed ? 'Retirer les codes' : 'Autoriser les codes', { sm: true, kind: 'secondary', ic: 'ticket', onClick: async () => { try { await api.setPartnerCodes(p.id, !p.codes_allowed); toast(p.codes_allowed ? 'Codes non autorisés.' : 'Codes autorisés.', 'ok'); await load(); } catch (e) { toast(e.message, 'error'); } } }),
+            g ? btn(g.hidden_by_admin ? 'Ré-afficher la page' : 'Masquer la page', { sm: true, kind: 'ghost', onClick: async () => { try { await api.hidePartnerPage(p.id, !g.hidden_by_admin); toast(g.hidden_by_admin ? 'Page ré-affichée.' : 'Page masquée.', 'ok'); await load(); } catch (e) { toast(e.message, 'error'); } } }) : null,
+            btn('Mettre fin', { sm: true, kind: 'danger', onClick: () => noteModal({ title: `Mettre fin au partenariat « ${p.company_name} » ?`, message: 'Ses codes de réduction seront désactivés, ses demandes en cours annulées, sa page retirée et la conversation fermée.', confirmLabel: 'Mettre fin', danger: true, onConfirm: async (n) => { await api.endPartnership(p.id, n); toast('Partenariat terminé.', 'ok'); await load(); } }) })))); })))))
         : empty('Aucun partenaire', 'Acceptez une demande pour créer un partenaire.')),
 
       history.length ? section('Historique récent', null, h('section', { class: 'card' }, h('div', { class: 'table-wrap' }, h('table', { class: 'table stackable' },
