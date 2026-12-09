@@ -100,7 +100,7 @@ export async function detail({ params, navigate }) {
       h('div', { class: 'gallery-strip' }, photos.map((p, i) => h('div', { class: 'g' }, h('button', { class: 'pick', type: 'button', 'aria-label': `Voir la photo ${i + 1}`, 'aria-current': String(i === sel), onClick: () => { sel = i; paint(v, convs, logs); } }, h('img', { src: urls[i], alt: '' })),
         photos.length > 1 ? h('button', { class: 'x', type: 'button', 'aria-label': `Supprimer la photo ${i + 1}`, onClick: async () => {
           if (!(await confirmDialog({ title: 'Supprimer cette photo ?', confirmLabel: 'Supprimer', danger: true }))) return;
-          try { const path = await api.removePhoto(p.id); await api.removeFromStorage([path]); toast('Photo supprimée.', 'ok'); reload(); } catch (e) { toast(e.message, 'error'); } } }, '×') : null)),
+          try { const path = await api.removePhoto(p.id); await api.removeFromStorage([path]); toast('Photo supprimée.', 'ok'); reload(); } catch (e) { toast(e.message, 'error'); } } }, icon('x')) : null)),
         h('button', { class: 'btn secondary sm', type: 'button', style: { alignSelf: 'center', flex: 'none' }, onClick: () => addInput.click() }, icon('plus'), 'Photos'), addInput),
       photos.length > 1 && sel > 0 ? h('div', { style: { padding: '0 12px 12px' } }, btn('Définir comme photo principale', { sm: true, kind: 'secondary', onClick: async () => { try { await api.setCover(photos[sel].id); sel = 0; toast('Photo principale mise à jour.', 'ok'); reload(); } catch (e) { toast(e.message, 'error'); } } })) : null);
 

@@ -11,13 +11,13 @@ export function loadChart() {
   if (!chartP) chartP = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'chart.umd.js'; s.onload = () => ok(window.Chart); s.onerror = () => { chartP = null; ko(new Error('Graphiques indisponibles.')); }; document.head.append(s); });
   return chartP;
 }
-const C = { blue: '#0f5aa6', green: '#1a7f4f', amber: '#f5b400', violet: '#6247c2', navy: '#173a55', gray: '#8a949e', red: '#c2342a', teal: '#1a9c8e' };
-const STATUS_COLOR = { en_fourriere: C.blue, reclamee: C.amber, recuperee: C.green, attente_vente: C.violet, a_vendre: C.teal, vendue: C.gray, archivee: '#c9d2da' };
+const C = { blue: '#4a9be0', green: '#2fbf7f', amber: '#f5b400', violet: '#9b87f5', navy: '#6b8ba8', gray: '#8a949e', red: '#ef5b50', teal: '#26b5a5' };
+const STATUS_COLOR = { en_fourriere: C.blue, reclamee: C.amber, recuperee: C.green, attente_vente: C.violet, a_vendre: C.teal, vendue: C.gray, archivee: '#5d6f80' };
 const day = (s) => { const [, m, d] = s.split('-'); return `${d}/${m}`; };
 
 async function charts(box, s) {
   const Chart = await loadChart();
-  Chart.defaults.font.family = "'Barlow', system-ui, sans-serif"; Chart.defaults.color = '#55687a';
+  Chart.defaults.font.family = "'Barlow', system-ui, sans-serif"; Chart.defaults.color = '#9aaebf'; Chart.defaults.borderColor = 'rgba(255,255,255,.1)';
   const mk = (cfg) => { const c = h('canvas', {}); box.append(c); return new Chart(c, cfg); };
   return [mk({ type: 'line', data: { labels: s.daily.map((d) => day(d.day)), datasets: [
     { label: 'Entrés', data: s.daily.map((d) => d.entered), borderColor: C.blue, backgroundColor: C.blue + '22', fill: true, tension: .3, pointRadius: 2 },
@@ -86,11 +86,11 @@ export async function statsPage() {
       h('section', { class: 'card' }, h('div', { class: 'table-wrap' }, h('table', { class: 'table' }, h('tbody', {}, rows.map(([l, n]) => h('tr', {}, h('td', {}, l), h('td', { class: 'num', style: { textAlign: 'right', fontWeight: '700' } }, n)))))))));
   const inst = [];
   loadChart().then(async (Chart) => {
-    Chart.defaults.font.family = "'Barlow', system-ui, sans-serif"; Chart.defaults.color = '#55687a';
+    Chart.defaults.font.family = "'Barlow', system-ui, sans-serif"; Chart.defaults.color = '#9aaebf'; Chart.defaults.borderColor = 'rgba(255,255,255,.1)';
     (await charts(dayBox, s)).forEach((c) => inst.push(c));
     const ent = Object.entries(s.status_breakdown);
     const c1 = h('canvas', {}); stBox.append(c1);
-    inst.push(new Chart(c1, { type: 'doughnut', data: { labels: ent.map(([k]) => (STATUS[k] || [k])[0]), datasets: [{ data: ent.map(([, n]) => n), backgroundColor: ent.map(([k]) => STATUS_COLOR[k] || C.gray), borderWidth: 2 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } } }));
+    inst.push(new Chart(c1, { type: 'doughnut', data: { labels: ent.map(([k]) => (STATUS[k] || [k])[0]), datasets: [{ data: ent.map(([, n]) => n), backgroundColor: ent.map(([k]) => STATUS_COLOR[k] || C.gray), borderColor: '#111d2b', borderWidth: 2 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } } }));
     if (manager && s.by_staff && s.by_staff.length) {
       const c2 = h('canvas', {}); staffBox.append(c2);
       inst.push(new Chart(c2, { type: 'bar', data: { labels: s.by_staff.map((x) => x.name), datasets: [{ label: 'Véhicules ajoutés', data: s.by_staff.map((x) => x.count), backgroundColor: C.blue, borderRadius: 6 }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }, plugins: { legend: { display: false } } } }));
